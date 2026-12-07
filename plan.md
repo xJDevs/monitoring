@@ -14,7 +14,7 @@
 | Fase | Specs |
 |---|---|
 | 1 — Preparar | — |
-| 2 — Diseño, una ronda en la terminal | — |
+| 2 — Diseño, una ronda en la ventana | — |
 | 3 — El dominio | A, B, C |
 | 4 — La pantalla | A, B, C |
 | 5 — Cerrar | D |
@@ -27,15 +27,16 @@
 
 - [x] Rust con `rustup` si `cargo --version` falla (`curl --proto '=https' --tlsv1.2 -sSf
       https://sh.rustup.rs | sh -s -- -y`), y `cargo init --name monitoring` (la carpeta ya tiene archivos; no pisa nada).
-- [x] Dependencias con su versión fija: `ratatui`, `crossterm`, `sysinfo`, `ratatui-image`, `image`,
-      `rmcp` (con `server` y `transport-io`), `tokio`, `serde`, `toml`, `anyhow`. Revisa en docs.rs la
-      última versión de cada una antes de fijarla.
+- [x] Dependencias con su versión fija: `eframe`, `sysinfo`, `image`, `rmcp` (con `server` y
+      `transport-io`), `tokio`, `serde`, `toml`, `anyhow`. Revisa en docs.rs la última versión de cada
+      una antes de fijarla. (Las de la terminal, `ratatui`, `crossterm` y `ratatui-image`, salieron en la
+      fase 2, cuando Johel pidió una app aparte; `eframe` entró ahí.)
 - [x] El piso de código (`AGENTS.md`, «El código»), en Rust:
       - el árbol de la especificación («Stack»), con `scripts/check-tree.sh` adaptado a `src/` de Rust
         y al tope de 300 líneas por archivo;
       - `clippy.toml` con `too-many-lines-threshold = 100`, y `cargo clippy --all-targets -- -D warnings`;
       - `rustfmt.toml` vacío y `cargo fmt --check`;
-      - `scripts/check-styles.sh`: ningún `Color::Rgb`, `Color::` con nombre ni hex fuera de
+      - `scripts/check-styles.sh`: ningún `Color32::`, `Color::` con nombre ni hex fuera de
         `src/theme.rs`;
       - `jscpd` (con `.jscpd.json` apuntando a `src/`) para lo repetido y `cargo machete` para
         dependencias muertas;
@@ -47,27 +48,35 @@
         `VERIFY_CMD="bash scripts/check.sh"` para que `.githooks/pre-commit` lo corra antes de cada
         commit (y `git config core.hooksPath .githooks`).
 - [x] Comprobar: `cargo run` abre una pantalla vacía que sale con `q`, y `bash scripts/check.sh` en verde.
-- [ ] ✋ Git, con el sí de Johel: el primer commit en `main` (`chore: set up the project`), la licencia
+- [x] ✋ Git, con el sí de Johel: el primer commit en `main` (`chore: set up the project`), la licencia
       MIT con su nombre y el repo **público** (`gh repo create monitoring --public --source . --push`).
       Con el mismo sí, solo merge con «squash» (`gh api -X PATCH repos/<dueño>/monitoring -F
       allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false -f
       squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY`).
 
-## Fase 2 — Diseño, una ronda en la terminal
+## Fase 2 — Diseño, una ronda en la ventana
 
 Sin HTML: la ronda es la propia app con datos de ejemplo. Johel pidió poca ceremonia: **una sola
 ronda**, y el pulido va dentro de la fase 4.
 
-- [ ] Antes de dibujar, mira cómo resuelve bottom (`btm`, `brew install bottom`) las gráficas y las
+- [x] Antes de dibujar, mira cómo resuelve bottom (`btm`, `brew install bottom`) las gráficas y las
       tablas: es referencia, no dependencia.
-- [ ] `monitoring --demo`: datos inventados pero creíbles (Chrome 3,2 GB con 40 procesos, Slack, Warp,
+- [x] `monitoring --demo`: datos inventados pero creíbles (Chrome 3,2 GB con 40 procesos, Slack, Warp,
       Claude, `mds_stores` alto, presión amarilla) y los íconos reales de esas apps si están instaladas.
-- [ ] Tres layouts con la paleta de `especificacion.md` («Diseño»), cambiables con las teclas `1`, `2`
-      y `3`. Cada uno resuelve distinto dónde va el semáforo, la lista y la explicación (por ejemplo:
-      semáforo grande arriba y lista abajo; lista a la izquierda y explicación fija a la derecha; tarjetas
-      grandes de las 5 que más pesan y el resto en lista). Las barras crecen suave al refrescar.
-- [ ] Mensaje a Johel: por layout, qué apuesta y su riesgo en una línea, y tu voto.
-- [ ] ✋ **Johel elige** (o mezcla). Se anota en «Qué se decidió en el camino».
+- [x] Tres layouts en la terminal, cambiables con `1`, `2` y `3`. Johel los probó en Warp: no entendía
+      lo que veía, los íconos salían borrosos y pidió una **app aparte**. Se cambió la especificación.
+- [x] La ventana con `eframe` (`egui`): `monitoring --demo` abre una ventana propia, dark, con los
+      mismos datos inventados, los íconos reales nítidos (texturas de `egui`) y la paleta de
+      `especificacion.md` («Diseño»). Salen `ratatui`, `crossterm` y `ratatui-image`; la terminal se
+      borró y la ventana vive en `src/ui/`.
+- [x] Tres layouts en la ventana, cambiables con `1`, `2` y `3`. Cada uno resuelve distinto dónde va el
+      semáforo, la lista y la explicación (semáforo grande arriba y lista abajo; lista a la izquierda y
+      explicación fija a la derecha; tarjetas grandes de las 5 que más pesan y el resto en lista). Que se
+      entienda sin saber nada: el estado dice qué significa y qué hacer, cada número dice qué es en
+      palabras, y lo que se puede hacer se ve (clic o tecla). Las barras crecen suave al refrescar.
+- [x] Mensaje a Johel: por layout, qué apuesta y su riesgo en una línea, y tu voto.
+- [x] ✋ **Johel elige** (o mezcla). Se anota en «Qué se decidió en el camino».
+- [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 3 — El dominio (specs A, B, C)
 
@@ -88,27 +97,29 @@ datos. Tests al lado con procesos inventados.
 
 - [ ] `src/system/`: leer procesos con `sysinfo` cada 2 s, la presión con `sysctl`, y los íconos
       (`Info.plist` → `.icns` → `sips` a PNG en `~/Library/Caches/monitoring/icons/`, una sola vez),
-      dibujados con `ratatui-image` (su `Picker` elige el protocolo de la terminal).
-- [ ] La TUI en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos, ordenar
-      con `m` y `p`, Enter para abrir una app, el panel de explicación, `?` con las teclas.
-- [ ] Pulido: las barras animadas, el degradado violeta → magenta, que se lea en una terminal de 100 ×
-      30 y que no parpadee al refrescar. Que monitoring mismo gaste poco: menos de 1 % de CPU en reposo.
-- [ ] Comprobar contra «Está listo cuando» 1, 2 y 3 en Warp, y `bash scripts/check.sh` en verde.
+      cargados como textura de `egui`.
+- [ ] La ventana en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos,
+      ordenar con `m` y `p` (o clic en el encabezado), Enter o clic para abrir una app, el panel de
+      explicación, `?` con las teclas.
+- [ ] Pulido: las barras animadas, el degradado violeta → magenta, que se lea desde 900 × 600 y que no
+      parpadee al refrescar. Que monitoring mismo gaste poco: menos de 1 % de CPU en reposo (solo
+      repinta cuando algo se mueve o cada 2 s).
+- [ ] Comprobar contra «Está listo cuando» 1, 2 y 3 abriendo la app, y `bash scripts/check.sh` en verde.
 - [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 5 — Cerrar (spec D)
 
-- [ ] `c` cierra amable (`osascript … to quit` con el bundle id; `SIGTERM` sin `.app`), `F` fuerza con
-      confirmación, los protegidos dicen por qué no.
+- [ ] `c` (o el botón «Cerrar») cierra amable (`osascript … to quit` con el bundle id; `SIGTERM` sin
+      `.app`), `F` (o «Forzar») fuerza con confirmación, los protegidos dicen por qué no.
 - [ ] Comprobar: abrir TextEdit, cerrarlo con `c`; intentar con Finder y ver el aviso; `check` en verde.
 - [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 6 — El MCP (spec E)
 
 - [ ] `monitoring mcp` con `rmcp` por stdio y las cuatro herramientas, usando el mismo dominio que la
-      TUI. Descripciones de cada herramienta en español, cortas, que le digan al agente qué devuelve.
+      ventana. Descripciones de cada herramienta en español, cortas, que le digan al agente qué devuelve.
 - [ ] `~/.config/monitoring/config.toml` (se crea con `permiso = "mirar"` si no existe, con las otras dos opciones comentadas y explicadas en una línea) y
-      `acciones.log`; la línea al pie de la TUI con la última acción.
+      `acciones.log`; la línea al pie de la ventana con la última acción.
 - [ ] `.mcp.json` (Claude Code) y `.codex/config.toml` (Codex) en el repo, apuntando a
       `~/.cargo/bin/monitoring mcp`. En el README, cómo sumarlo a otro proyecto. Nunca en el global.
 - [ ] Comprobar con **MCP Inspector** (`npx @modelcontextprotocol/inspector ~/.cargo/bin/monitoring
@@ -118,9 +129,12 @@ datos. Tests al lado con procesos inventados.
 
 ## Fase 7 — Probarlo de verdad (todas las specs)
 
-- [ ] `cargo install --path .` y `monitoring` abre desde cualquier carpeta.
+- [ ] `cargo install --path .` y `monitoring` abre desde cualquier carpeta; `scripts/bundle.sh` arma
+      `Monitoring.app` en `/Applications` (un `Info.plist` y el binario) y se abre desde Spotlight y el
+      Dock.
 - [ ] El README al día (`AGENTS.md`, «El README»): qué hace, cómo instalarlo, cómo conectarlo a Claude
-      Code y Codex, el permiso. Captura en `.github/captura.png` tomada con `--demo` (nada real de la Mac).
+      Code y Codex, el permiso. Captura de la ventana en `.github/captura.png` tomada con
+      `monitoring --demo --screenshot .github/captura.png` (nada real de la Mac).
 - [ ] ✋ Johel lo usa un día normal y recorre «Está listo cuando» del 1 al 6, con Claude Code y con
       Codex.
 - [ ] ✋ PR, con el `check` en verde y el sí de Johel.
@@ -131,10 +145,9 @@ datos. Tests al lado con procesos inventados.
 
 | Si pasa esto | Haz esto |
 |---|---|
-| Warp no muestra los íconos como imagen | `ratatui-image` en medios bloques (`Picker::halfblocks()`); anotarlo |
 | Una app no tiene `.icns` o `sips` falla | el ícono de texto de su grupo |
 | `sysctl` de la presión no responde | calcular la presión con RAM libre + swap, y decirlo en la franja («aproximado») |
-| La terminal es más chica que 100 × 30 | esconder la barra y la columna de procesos; nunca cortar el nombre de la app |
+| La ventana es más chica que 900 × 600 | esconder la barra y la columna de procesos; nunca cortar el nombre de la app |
 | Un proceso no deja leer su ruta (permisos) | va a «Sistema» |
 | La versión de una librería cambió su API | la que diga docs.rs hoy; anotar cuál quedó |
 | Falta un texto | corto, en español, tuteando |
@@ -145,7 +158,21 @@ datos. Tests al lado con procesos inventados.
 _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una línea._
 
 - Fase 1 — versiones fijadas (docs.rs, 2026-12-07): Rust 1.100.1, ratatui 0.30.2, crossterm 0.29.0, sysinfo 0.40.5, ratatui-image 12.0.0, image 0.25.10, rmcp 3.12.1, tokio 1.54.1, serde 1.0.229, toml 1.2.3, anyhow 1.0.105.
-- Fase 1 — `ratatui-image` sin sus features por defecto (solo `crossterm`): la de por defecto pide `libchafa` por `pkg-config`, que esta Mac no tiene; los medios bloques propios bastan. `image` solo con `png`.
+- Fase 1 — `ratatui-image` iba sin sus features por defecto (pedían `libchafa`, que esta Mac no tiene). Salió en la fase 2 con la app aparte. `image` solo con `png`.
 - Fase 1 — las dependencias que todavía nadie llama van en `[package.metadata.cargo-machete] ignored` y `[lints.cargo] unused_dependencies = "allow"` en `Cargo.toml`; cada fase saca de ahí las suyas al usarlas, y la fase 6 borra las dos listas.
 - Fase 1 — secretlint 14 ya trae `preset-recommend` adentro (el paquete aparte salió obsoleto): `check.sh` corre solo `secretlint@14.1.0`, el `.secretlintrc.json` sigue nombrando la regla, e ignora lo que ignora `.gitignore`.
 - Fase 1 — las reglas 4 y 7 de «El código» en `[lints.clippy]` de `Cargo.toml` (`too_many_lines`, `unwrap_used`, `expect_used`, `dbg_macro`, `print_stdout`, `print_stderr`, `todo`), permitidas solo en tests por `clippy.toml`.
+- Fase 2 — de bottom (`btm` 0.15) se tomó: el título dentro del borde de cada panel, la tecla de orden marcada en el encabezado (`▼ RAM`) y los números alineados a la derecha. Sus gráficas de 60 s y sus siete paneles no: se ve denso, y la historia no entra (especificación, «Qué no entra»).
+- Fase 2 — para la demo se adelantó del dominio lo que tenía que mostrar: los tipos (`AppGroup`, `Snapshot`, `StatusLight`), los números en español (`format.rs`) y el diccionario de 31 procesos (`known_processes.rs`, `explanation.rs`). La fase 3 los termina y les pone sus tests.
+- Fase 2 — los datos de la demo viven en `src/domain/demo_snapshot.rs`: son puros, inventados, y no leen nada de la Mac. Los íconos sí salen de los `.app` instalados (lo pide el plan); si una app no está, lleva su inicial.
+- Fase 2 — `src/system/icon_cache.rs` (plutil → `.icns` → `sips` a PNG de 256 px en `~/Library/Caches/monitoring/icons/`) se adelantó de la fase 4 porque la demo muestra íconos reales.
+- Fase 2 — hasta la fase 4, `monitoring` sin `--demo` sale con «todavía no lee la Mac: prueba `monitoring --demo`».
+- Fase 2 — `StatusLevel` lleva un `#[expect(dead_code)]` con su razón: la demo siempre es amarilla, y verde y rojo los calcula la fase 3 (que borra ese `expect`).
+- Fase 2 — las tablas de datos (`demo_snapshot.rs`, `known_processes.rs`) van con `#[rustfmt::skip]`, una fila por proceso: `rustfmt` las partía en cinco líneas cada una y la demo pasaba de 300.
+- Fase 2 — Johel probó los tres layouts en la terminal (Warp): «no me da mucho feedback visual, no entiendo lo que estoy viendo y los íconos se ven raros» (lo más probable: Warp no contestó la consulta de tamaño de fuente y `ratatui-image` cayó a medios bloques). Eligió una **app aparte**: se cambió la especificación (Qué es, Está listo cuando 1, specs B, D y E, herramientas, Stack), `AGENTS.md`, el README y este plan. `eframe` 0.38.0 reemplaza a `ratatui`, `crossterm` y `ratatui-image`; `src/tui/` pasa a `src/ui/`; `scripts/bundle.sh` arma `Monitoring.app` en la fase 7.
+- Fase 2 — la ventana usa Helvetica Neue de la Mac (`src/system/system_fonts.rs`, caras regular, medium y bold del `.ttc`); si no está, la fuente de `egui`. Los íconos se cachean a 256 px para que se vean nítidos en pantalla retina.
+- Fase 2 — dos banderas para la ronda de diseño: `--layout <1|2|3>` abre en ese layout y `--screenshot <ruta>` guarda un PNG de la ventana a los 3 s y la cierra (así se tomaron las capturas para Johel, y así se toma la del README en la fase 7, en vez de `screencapture -l`). `--layout` salió cuando Johel eligió; `--screenshot` se queda.
+- Fase 2 — la recomendación del semáforo es una sola frase: «Si la notas lenta, cierra las ventanas de <app> que no estés usando.» (verde: «No tienes que hacer nada.»); la frase «<app> usa X» se quitó porque repetía la fila «Lo que más pesa».
+- Fase 2 — en la demo, «Cerrar» y «Forzar» (botones, `c` y `F`) no cierran nada: muestran al pie «Demo: aquí se cerraría…». Solo se activan si la explicación dice que se puede cerrar.
+- Fase 2 — `scripts/check-styles.sh` buscaba `Rgba` y `from_rgb` sueltos y marcaba `Rgba8` y `from_rgba_unmultiplied` (formatos de imagen, no colores): ahora busca `\bRgba\b` y `from_rgb(`.
+- Fase 2 — **Johel eligió el layout 2, «Lista»**: la lista de apps a la izquierda y, fija a la derecha, el semáforo con los tres números y debajo la explicación con «Cerrar» y «Forzar». Salieron los layouts 1 y 3 (`app_cards.rs`, `layout_choice.rs`), las teclas `1` `2` `3`, sus botones del pie y `--layout`. Los tres números van en una línea cada uno; lo que significan sale al pasar el mouse.

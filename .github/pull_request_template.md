@@ -9,7 +9,7 @@
 ## How it was tested
 
 - [ ] `bash scripts/check.sh` green
-- [ ] Tried on the Mac, in Warp: <what was done>
+- [ ] Tried on the Mac, in the app: <what was done>
 
 ## Screenshot
 

@@ -5,9 +5,9 @@ alcance; **cómo** se construye está en [plan.md](plan.md).
 
 ## Qué es
 
-Una app de terminal en Rust que reemplaza el Monitor de Actividad en la Mac de Johel. Muestra qué
+Una app de Mac en Rust, con su propia ventana, que reemplaza el Monitor de Actividad en la Mac de Johel. Muestra qué
 consume RAM y CPU **agrupado por app y con su ícono**, dice en una frase si la Mac está bien o
-apretada, explica cada proceso raro y deja cerrar apps con una tecla. El mismo binario trae un servidor
+apretada y qué hacer, explica cada proceso raro y deja cerrar apps con una tecla o un clic. El mismo binario trae un servidor
 MCP para que Claude Code y Codex consulten lo mismo y, con permiso, cierren apps. Dark mode, colores de
 Orbit.
 
@@ -22,8 +22,8 @@ Orbit.
 
 ## Está listo cuando
 
-1. Abro `monitoring` en Warp y en cinco segundos sé si la Mac está bien o apretada, y qué app tiene la
-   culpa.
+1. Abro Monitoring desde Spotlight o el Dock y en cinco segundos sé si la Mac está bien o apretada, qué
+   app tiene la culpa y qué hacer.
 2. Veo cada app una sola vez y con su ícono: Chrome sumado, no 40 «Chrome Helper».
 3. Me paro en un proceso raro (`mds_stores`, `WindowServer`) y me dice en una línea qué es y si lo puedo
    cerrar.
@@ -62,11 +62,10 @@ Orbit.
   - Lo que no vive en un `.app` va al grupo **«Sistema»** (rutas en `/System`, `/usr/libexec`,
     `/usr/sbin`) o **«Terminal y desarrollo»** (lo demás: `node`, `cargo`, `python`, `claude`), cada
     uno como una fila que se abre.
-  - Enter abre una app y muestra sus procesos uno por uno.
+  - Enter (o un clic) abre una app y muestra sus procesos uno por uno.
   - El **ícono** sale del `.icns` del `.app` (`CFBundleIconFile` de su `Info.plist`), convertido a PNG
-    una vez con `sips` y guardado en `~/Library/Caches/monitoring/icons/`. Se dibuja con
-    `ratatui-image`, que detecta el protocolo de la terminal (en Warp, el de imágenes de iTerm2) y si no
-    hay ninguno usa medios bloques de color. Lo que no tiene `.app` lleva un ícono de texto por grupo.
+    una vez con `sips` y guardado en `~/Library/Caches/monitoring/icons/`. Se dibuja nítido en la
+    ventana, como textura de `egui`. Lo que no tiene `.app` lleva un ícono de texto por grupo.
 - **Cubre:** 1, 2.
 
 ### Spec C — La explicación
@@ -91,7 +90,7 @@ Orbit.
   - **Forzar** = `SIGKILL` a todos sus procesos; pide confirmar con `s` y avisa que se pierde lo no
     guardado.
   - **Protegidos, nunca se cierran:** todo el grupo «Sistema», Finder, Dock, WindowServer, loginwindow,
-    la terminal donde corre monitoring, el propio monitoring y el agente que lo llama. Intentarlo
+    el propio monitoring, la terminal desde donde se abrió (si la hay) y el agente que lo llama. Intentarlo
     muestra «No se puede: <por qué>».
 - **Cubre:** 4.
 
@@ -109,7 +108,7 @@ Orbit.
     Johel cambie esa línea: `cerrar-apps` cierra amable, nunca fuerza, nunca un protegido; `forzar`
     además puede forzar, nunca un protegido.
   - Cada acción del agente queda en `~/.config/monitoring/acciones.log` (hora, agente, app, resultado)
-    y la TUI muestra la última en una línea al pie: «Claude cerró Slack hace 2 min».
+    y la ventana muestra la última en una línea al pie: «Claude cerró Slack hace 2 min».
   - Claude Code y Codex además piden permiso antes de cada llamada: doble candado.
   - Se conecta por proyecto (un MCP nunca va en la configuración global de un agente): el repo trae su
     `.mcp.json` y su `.codex/config.toml`, y el README dice cómo sumarlo a otro proyecto.
@@ -123,8 +122,7 @@ Del barrido de su Knowledge Base del 2026-11-28 (419 fichas) y lo de afuera, mar
 |---|---|---|---|---|
 | Rust | Herramienta (KB) | el lenguaje | Fase 1, al instalarlo | https://rust-lang.org/ |
 | MCP Inspector | Herramienta (KB) | probar las cuatro herramientas y el permiso antes de conectarlo | Fase 6, al comprobar | https://github.com/modelcontextprotocol/inspector |
-| ratatui | Librería (no fichado) | la pantalla de terminal | Fase 1, al fijar dependencias | https://docs.rs/crate/ratatui/latest |
-| ratatui-image | Librería (no fichado) | los íconos de las apps | Fase 4, al dibujar los íconos | https://docs.rs/crate/ratatui-image/latest |
+| eframe | Librería (no fichado) | la ventana de la app, con `egui`: paneles, barras, los íconos como imagen | Fase 2, al rehacer la demo en una ventana | https://docs.rs/crate/eframe/latest |
 | sysinfo | Librería (no fichado) | procesos, RAM, CPU, swap | Fase 4, al leer la Mac | https://docs.rs/crate/sysinfo/latest |
 | rmcp | Librería (no fichado) | el servidor MCP, SDK oficial | Fase 6, al armar el servidor | https://docs.rs/crate/rmcp/latest |
 | bottom | Referencia (no fichado) | ver cómo resuelve gráficas y tablas (`btm`); no es dependencia | Fase 2, antes de los layouts | https://github.com/ClementTsang/bottom |
@@ -151,21 +149,25 @@ Dark, con la paleta «Cabina Violeta» de Orbit, tal cual. Todos los colores viv
 
 Las barras van en degradado de violeta a magenta según cuánto pesan. Bordes redondeados. Números
 alineados a la derecha. Nada de tablas con 12 columnas como el Monitor: ícono, nombre, RAM, CPU, barra.
+Cada número dice qué es en palabras de Johel («Memoria en disco (swap)», no solo «Swap»), y el estado
+dice qué hacer. La ventana abre a 1100 × 720 y se lee bien desde 900 × 600.
 
 ## Stack
 
-Rust estable (instalado con `rustup` en esta Mac), `ratatui` con `crossterm`, `sysinfo`,
-`ratatui-image`, `rmcp` por stdio, `serde` y `toml` para la configuración. Un solo binario:
-`monitoring` abre la TUI y `monitoring mcp` el servidor. Se instala con `cargo install --path .` y queda
-en `~/.cargo/bin/`. Repo público en GitHub, licencia MIT.
+Rust estable (instalado con `rustup` en esta Mac), `eframe` (`egui`) para la ventana, `image` para los
+íconos, `sysinfo`, `rmcp` por stdio, `serde` y `toml` para la configuración. Un solo binario:
+`monitoring` abre la ventana, `monitoring --demo` la abre con datos inventados y `monitoring mcp` es el
+servidor. Se instala con `cargo install --path .` (queda en `~/.cargo/bin/`, de donde lo llaman los
+agentes) y `scripts/bundle.sh` arma `Monitoring.app` en `/Applications` para abrirla desde Spotlight o el
+Dock. Repo público en GitHub, licencia MIT.
 
 **Patrón:** el árbol fijo y el dominio aparte, adaptados a Rust (`AGENTS.md`, «El código»). Ninguno más.
 
 ```text
-src/main.rs        decide: la TUI o `mcp`
+src/main.rs        decide: la ventana, `--demo` o `mcp`
 src/domain/        agrupar por app, el semáforo, las explicaciones, qué está protegido; puro y con tests
 src/system/        lo que habla con macOS: sysinfo, sysctl, íconos, cerrar apps
-src/tui/           las pantallas
+src/ui/            la ventana, un archivo por panel
 src/mcp/           las cuatro herramientas
 src/config/        config.toml y el registro de acciones
 src/theme.rs       los colores; el único archivo con un color
