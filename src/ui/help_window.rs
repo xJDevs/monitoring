@@ -16,7 +16,6 @@ const KEYS: &[(&str, &str)] = &[
     ("p", "ordenar por procesador"),
     ("c", "cerrar la app, como Cmd+Q"),
     ("F", "forzar el cierre"),
-    ("1 2 3", "cambiar de diseño"),
     ("?", "esta ayuda"),
 ];
 const MOUSE: &str = "Con el mouse: clic para ver qué es, doble clic para abrir.";

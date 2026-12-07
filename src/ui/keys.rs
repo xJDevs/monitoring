@@ -2,7 +2,7 @@
 
 use eframe::egui::{Context, Event, Key};
 
-use super::{layout_choice::LayoutChoice, ui_action::UiAction};
+use super::ui_action::UiAction;
 use crate::domain::app_group::SortKey;
 
 pub fn read_keys(ctx: &Context, is_help_open: bool) -> Vec<UiAction> {
@@ -43,13 +43,6 @@ pub fn read_keys(ctx: &Context, is_help_open: bool) -> Vec<UiAction> {
         for (character, action) in typed_keys {
             if typed(character) {
                 actions.push(action);
-            }
-        }
-        for event in &input.events {
-            if let Event::Text(text) = event
-                && let Some(layout) = LayoutChoice::from_key(text)
-            {
-                actions.push(UiAction::SetLayout(layout));
             }
         }
         actions

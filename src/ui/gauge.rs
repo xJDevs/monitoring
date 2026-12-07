@@ -61,43 +61,20 @@ pub fn mac_gauges(snapshot: &Snapshot) -> [Gauge; 3] {
     ]
 }
 
-/// A tile: the label, the big value, its bar and, unless `is_compact`, what it means.
-pub fn draw_gauge(ui: &mut Ui, gauge: &Gauge, is_compact: bool) {
-    style::tile_frame().show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.spacing_mut().item_spacing.y = 6.0;
-        style::text(ui, gauge.label, 13.0, Weight::Medium, theme::TEXT_MUTED);
-        let value_size = if is_compact { 17.0 } else { 22.0 };
-        style::text(
-            ui,
-            gauge.value.clone(),
-            value_size,
-            Weight::Bold,
-            theme::TEXT,
-        );
-        draw_gauge_bar(ui, gauge);
-        if !is_compact {
-            style::text(
-                ui,
-                gauge.caption.clone(),
-                12.0,
-                Weight::Regular,
-                theme::TEXT_MUTED,
-            );
-        }
-    });
-}
-
-/// One line for the narrow column: the label and the value side by side, the bar under them.
-pub fn draw_gauge_line(ui: &mut Ui, gauge: &Gauge) {
-    ui.spacing_mut().item_spacing.y = 4.0;
-    ui.horizontal(|ui| {
-        style::text(ui, gauge.label, 13.0, Weight::Medium, theme::TEXT_MUTED);
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            style::text(ui, gauge.value.clone(), 14.0, Weight::Bold, theme::TEXT);
+/// One line: the label and the value side by side, the bar under them; hovering says what it means.
+pub fn draw_gauge(ui: &mut Ui, gauge: &Gauge) {
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        ui.horizontal(|ui| {
+            style::text(ui, gauge.label, 13.0, Weight::Medium, theme::TEXT_MUTED);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                style::text(ui, gauge.value.clone(), 14.0, Weight::Bold, theme::TEXT);
+            });
         });
-    });
-    draw_gauge_bar(ui, gauge);
+        draw_gauge_bar(ui, gauge);
+    })
+    .response
+    .on_hover_text(gauge.caption.clone());
 }
 
 fn draw_gauge_bar(ui: &mut Ui, gauge: &Gauge) {

@@ -17,12 +17,12 @@ const PROCESS_ROW_HEIGHT: f32 = 30.0;
 const ICON_SIZE: f32 = 30.0;
 const NAME_LEFT: f32 = 56.0;
 
-/// Draws the rows whose indices are in `shown_rows`, inside a panel titled `title`.
-pub fn draw(ui: &mut Ui, screen: &mut Screen, shown_rows: &[usize], title: &str) {
+/// Draws every row inside the «Apps» panel.
+pub fn draw(ui: &mut Ui, screen: &mut Screen) {
     style::card_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            style::text(ui, title, 17.0, Weight::Bold, theme::TEXT);
+            style::text(ui, "Apps", 17.0, Weight::Bold, theme::TEXT);
             style::text(
                 ui,
                 "· clic para ver qué es, doble clic para abrir",
@@ -35,7 +35,7 @@ pub fn draw(ui: &mut Ui, screen: &mut Screen, shown_rows: &[usize], title: &str)
         draw_header(ui, screen);
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
-            for &row_index in shown_rows {
+            for row_index in 0..screen.rows.len() {
                 draw_row(ui, screen, row_index);
             }
         });

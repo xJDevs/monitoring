@@ -16,8 +16,8 @@ use crate::{
     theme,
 };
 
-/// Layout 2: everything stacked, in the right column.
-pub fn draw_panel(ui: &mut Ui, screen: &mut Screen) {
+/// Who it is, what it is, whether it can be closed, its numbers and the buttons, stacked.
+pub fn draw(ui: &mut Ui, screen: &mut Screen) {
     style::card_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
         let Some(selected) = screen.selected_row() else {
@@ -31,34 +31,6 @@ pub fn draw_panel(ui: &mut Ui, screen: &mut Screen) {
         draw_numbers(ui, &selected);
         ui.add_space(GAP);
         draw_buttons(ui, &selected, &mut actions);
-        screen.actions.extend(actions);
-    });
-}
-
-/// Layouts 1 and 3: who it is, what it is and what to do, side by side in one band.
-pub fn draw_strip(ui: &mut Ui, screen: &mut Screen) {
-    style::card_frame().show(ui, |ui| {
-        let width = ui.available_width();
-        ui.set_width(width);
-        let Some(selected) = screen.selected_row() else {
-            return;
-        };
-        let mut actions = Vec::new();
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_width(width * 0.28);
-                draw_header(ui, screen.icons, &selected, 40.0);
-                ui.add_space(8.0);
-                draw_numbers(ui, &selected);
-            });
-            ui.add_space(GAP * 2.0);
-            ui.vertical(|ui| {
-                ui.set_width(width * 0.46);
-                draw_explanation(ui, &selected);
-            });
-            ui.add_space(GAP * 2.0);
-            ui.vertical(|ui| draw_buttons(ui, &selected, &mut actions));
-        });
         screen.actions.extend(actions);
     });
 }

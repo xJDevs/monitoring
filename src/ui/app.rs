@@ -12,7 +12,6 @@ use super::{
     footer::FooterState,
     icons::IconSet,
     keys::read_keys,
-    layout_choice::LayoutChoice,
     rows::{Row, RowKey, build_rows},
     screen::Screen,
     screenshot::ScreenshotJob,
@@ -34,8 +33,6 @@ const MIN_WINDOW_SIZE: [f32; 2] = [900.0, 600.0];
 
 pub struct LaunchOptions {
     pub is_demo: bool,
-    /// `--layout 1|2|3`: which layout opens, for the design round.
-    pub layout: Option<String>,
     pub screenshot_path: Option<PathBuf>,
 }
 
@@ -68,7 +65,6 @@ pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
 struct MonitoringApp {
     snapshot: Snapshot,
     sort: SortKey,
-    layout: LayoutChoice,
     selected: Option<RowKey>,
     expanded: Option<String>,
     is_help_open: bool,
@@ -89,11 +85,6 @@ impl MonitoringApp {
         Self {
             snapshot,
             sort: SortKey::Memory,
-            layout: options
-                .layout
-                .as_deref()
-                .and_then(LayoutChoice::from_key)
-                .unwrap_or(LayoutChoice::Banner),
             selected: None,
             expanded: None,
             is_help_open: false,
@@ -144,7 +135,6 @@ impl MonitoringApp {
                 self.sort = sort;
                 sort_apps(&mut self.snapshot.apps, sort);
             }
-            UiAction::SetLayout(layout) => self.layout = layout,
             UiAction::ToggleHelp => self.is_help_open = !self.is_help_open,
             UiAction::CloseHelp => self.is_help_open = false,
             UiAction::CloseSelected { is_forced } => {
@@ -204,7 +194,6 @@ impl eframe::App for MonitoringApp {
         let mut actions = read_keys(ui.ctx(), self.is_help_open);
         let rows = self.rows();
         let footer_state = FooterState {
-            layout: self.layout,
             is_demo: self.is_demo,
             notice: self.notice.as_ref().map(|(notice, _)| notice.as_str()),
             last_action: self.last_action.as_deref(),

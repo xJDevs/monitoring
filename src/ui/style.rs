@@ -17,7 +17,6 @@ const BOLD_FAMILY: &str = "bold";
 pub const PAGE_MARGIN: i8 = 16;
 pub const GAP: f32 = 12.0;
 pub const CARD_RADIUS: u8 = 14;
-pub const TILE_RADIUS: u8 = 10;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Weight {
@@ -56,14 +55,6 @@ pub fn card_frame() -> Frame {
         .stroke(Stroke::new(1.0, theme::LINE))
         .corner_radius(CornerRadius::same(CARD_RADIUS))
         .inner_margin(Margin::same(PAGE_MARGIN))
-}
-
-/// What goes inside a panel: a raised tile.
-pub fn tile_frame() -> Frame {
-    Frame::NONE
-        .fill(theme::SURFACE_RAISED)
-        .corner_radius(CornerRadius::same(TILE_RADIUS))
-        .inner_margin(Margin::same(12))
 }
 
 /// The space around the window's edges.

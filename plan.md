@@ -74,8 +74,9 @@ ronda**, y el pulido va dentro de la fase 4.
       explicación fija a la derecha; tarjetas grandes de las 5 que más pesan y el resto en lista). Que se
       entienda sin saber nada: el estado dice qué significa y qué hacer, cada número dice qué es en
       palabras, y lo que se puede hacer se ve (clic o tecla). Las barras crecen suave al refrescar.
-- [ ] Mensaje a Johel: por layout, qué apuesta y su riesgo en una línea, y tu voto.
-- [ ] ✋ **Johel elige** (o mezcla). Se anota en «Qué se decidió en el camino».
+- [x] Mensaje a Johel: por layout, qué apuesta y su riesgo en una línea, y tu voto.
+- [x] ✋ **Johel elige** (o mezcla). Se anota en «Qué se decidió en el camino».
+- [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 3 — El dominio (specs A, B, C)
 
@@ -170,7 +171,8 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 2 — las tablas de datos (`demo_snapshot.rs`, `known_processes.rs`) van con `#[rustfmt::skip]`, una fila por proceso: `rustfmt` las partía en cinco líneas cada una y la demo pasaba de 300.
 - Fase 2 — Johel probó los tres layouts en la terminal (Warp): «no me da mucho feedback visual, no entiendo lo que estoy viendo y los íconos se ven raros» (lo más probable: Warp no contestó la consulta de tamaño de fuente y `ratatui-image` cayó a medios bloques). Eligió una **app aparte**: se cambió la especificación (Qué es, Está listo cuando 1, specs B, D y E, herramientas, Stack), `AGENTS.md`, el README y este plan. `eframe` 0.38.0 reemplaza a `ratatui`, `crossterm` y `ratatui-image`; `src/tui/` pasa a `src/ui/`; `scripts/bundle.sh` arma `Monitoring.app` en la fase 7.
 - Fase 2 — la ventana usa Helvetica Neue de la Mac (`src/system/system_fonts.rs`, caras regular, medium y bold del `.ttc`); si no está, la fuente de `egui`. Los íconos se cachean a 256 px para que se vean nítidos en pantalla retina.
-- Fase 2 — dos banderas para la ronda de diseño: `--layout <1|2|3>` abre en ese layout y `--screenshot <ruta>` guarda un PNG de la ventana a los 3 s y la cierra (así se tomaron las capturas para Johel, y así se toma la del README en la fase 7, en vez de `screencapture -l`). `--layout` sale cuando Johel elija; `--screenshot` se queda.
+- Fase 2 — dos banderas para la ronda de diseño: `--layout <1|2|3>` abre en ese layout y `--screenshot <ruta>` guarda un PNG de la ventana a los 3 s y la cierra (así se tomaron las capturas para Johel, y así se toma la del README en la fase 7, en vez de `screencapture -l`). `--layout` salió cuando Johel eligió; `--screenshot` se queda.
 - Fase 2 — la recomendación del semáforo es una sola frase: «Si la notas lenta, cierra las ventanas de <app> que no estés usando.» (verde: «No tienes que hacer nada.»); la frase «<app> usa X» se quitó porque repetía la fila «Lo que más pesa».
 - Fase 2 — en la demo, «Cerrar» y «Forzar» (botones, `c` y `F`) no cierran nada: muestran al pie «Demo: aquí se cerraría…». Solo se activan si la explicación dice que se puede cerrar.
 - Fase 2 — `scripts/check-styles.sh` buscaba `Rgba` y `from_rgb` sueltos y marcaba `Rgba8` y `from_rgba_unmultiplied` (formatos de imagen, no colores): ahora busca `\bRgba\b` y `from_rgb(`.
+- Fase 2 — **Johel eligió el layout 2, «Lista»**: la lista de apps a la izquierda y, fija a la derecha, el semáforo con los tres números y debajo la explicación con «Cerrar» y «Forzar». Salieron los layouts 1 y 3 (`app_cards.rs`, `layout_choice.rs`), las teclas `1` `2` `3`, sus botones del pie y `--layout`. Los tres números van en una línea cada uno; lo que significan sale al pasar el mouse.

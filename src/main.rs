@@ -14,10 +14,8 @@ fn main() -> anyhow::Result<()> {
         anyhow::bail!("todavía no lee la Mac: prueba `monitoring --demo`");
     }
     let screenshot_path = value_after(&arguments, "--screenshot").map(PathBuf::from);
-    let layout = value_after(&arguments, "--layout").cloned();
     ui::app::run(ui::app::LaunchOptions {
         is_demo,
-        layout,
         screenshot_path,
     })
 }
