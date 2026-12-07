@@ -4,9 +4,8 @@
 
 use super::{
     app_group::ProcessSample,
-    grouping::group_processes,
-    snapshot::{MemoryUsage, Snapshot},
-    status_light::{MemoryPressure, status_light},
+    snapshot::{MacReading, MemoryUsage, Snapshot},
+    status_light::MemoryPressure,
 };
 
 const MIB: u64 = 1024 * 1024;
@@ -168,10 +167,9 @@ pub fn demo_snapshot(tick: u64) -> Snapshot {
         ("ffmpeg", "/opt/homebrew/bin/ffmpeg", 640, 0.0),
         None,
     );
-    let apps = group_processes(mac.processes);
     let memory_wobble = (wobble(tick, 3) * 0.3 * GIB as f32) as i64;
-    Snapshot {
-        status: status_light(MemoryPressure::Warning, false, &apps),
+    Snapshot::from_reading(MacReading {
+        processes: mac.processes,
         memory: MemoryUsage {
             used_bytes: (26 * GIB + 400 * MIB).saturating_add_signed(memory_wobble),
             total_bytes: 32 * GIB,
@@ -179,8 +177,9 @@ pub fn demo_snapshot(tick: u64) -> Snapshot {
             swap_total_bytes: 4 * GIB,
         },
         cpu_percent: 46.0 + wobble(tick, 7) * 9.0,
-        apps,
-    }
+        pressure: MemoryPressure::Warning,
+        is_cpu_sustained_high: false,
+    })
 }
 
 /// A smooth value in −1..1 that changes with each refresh and is different for each `seed`.

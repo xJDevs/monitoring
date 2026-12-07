@@ -3,10 +3,6 @@
 
 pub mod agent;
 pub mod app_group;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "la fase 4 lo llama con el procesador de verdad")
-)]
 pub mod cpu_watch;
 pub mod demo_snapshot;
 pub mod explanation;

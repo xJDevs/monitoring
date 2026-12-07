@@ -29,4 +29,4 @@ print_stderr = "warn"
 todo = "warn"
 
 [package.metadata.cargo-machete]
-ignored = ["rmcp", "serde", "sysinfo", "tokio", "toml"]
+ignored = ["rmcp", "serde", "tokio", "toml"]

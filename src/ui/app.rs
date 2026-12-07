@@ -15,18 +15,20 @@ use super::{
     rows::{Row, RowKey, build_rows},
     screen::Screen,
     screenshot::ScreenshotJob,
+    snapshot_source::SnapshotSource,
     style,
     ui_action::UiAction,
     view,
 };
-use crate::domain::{
-    app_group::{SortKey, sort_apps},
-    demo_snapshot::demo_snapshot,
-    protection::{Guard, why_protected},
-    snapshot::Snapshot,
+use crate::{
+    domain::{
+        app_group::{SortKey, sort_apps},
+        protection::{Guard, why_protected},
+        snapshot::Snapshot,
+    },
+    system::live_feed::REFRESH_INTERVAL,
 };
 
-const REFRESH_INTERVAL: Duration = Duration::from_secs(2);
 const NOTICE_DURATION: Duration = Duration::from_secs(4);
 const DEMO_LAST_ACTION: &str = "Claude cerró Slack hace 2 min";
 const WINDOW_SIZE: [f32; 2] = [1100.0, 720.0];
@@ -51,7 +53,12 @@ pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
         native_options,
         Box::new(|creation| {
             style::install(&creation.egui_ctx);
-            Ok(Box::new(MonitoringApp::new(options)))
+            let (source, snapshot) = if options.is_demo {
+                SnapshotSource::demo()
+            } else {
+                SnapshotSource::live(creation.egui_ctx.clone())?
+            };
+            Ok(Box::new(MonitoringApp::new(options, source, snapshot)))
         }),
     )
     .map_err(|error| anyhow::anyhow!("no se pudo abrir la ventana: {error}"))?;
@@ -69,19 +76,17 @@ struct MonitoringApp {
     selected: Option<RowKey>,
     expanded: Option<String>,
     is_help_open: bool,
-    is_demo: bool,
+    source: SnapshotSource,
     should_scroll_to_selected: bool,
     icons: IconSet,
     notice: Option<(String, Instant)>,
     last_action: Option<String>,
-    refresh_count: u64,
-    next_refresh: Instant,
     screenshot: Option<ScreenshotJob>,
 }
 
 impl MonitoringApp {
-    fn new(options: LaunchOptions) -> Self {
-        let mut snapshot = demo_snapshot(0);
+    fn new(options: LaunchOptions, source: SnapshotSource, mut snapshot: Snapshot) -> Self {
+        let last_action = source.is_demo().then(|| DEMO_LAST_ACTION.to_string());
         sort_apps(&mut snapshot.apps, SortKey::Memory);
         Self {
             snapshot,
@@ -89,22 +94,20 @@ impl MonitoringApp {
             selected: None,
             expanded: None,
             is_help_open: false,
-            is_demo: options.is_demo,
+            source,
             should_scroll_to_selected: false,
             icons: IconSet::default(),
             notice: None,
-            last_action: Some(DEMO_LAST_ACTION.to_string()),
-            refresh_count: 0,
-            next_refresh: Instant::now() + REFRESH_INTERVAL,
+            last_action,
             screenshot: options.screenshot_path.map(ScreenshotJob::new),
         }
     }
 
     fn refresh(&mut self) {
-        self.refresh_count += 1;
-        self.snapshot = demo_snapshot(self.refresh_count);
-        sort_apps(&mut self.snapshot.apps, self.sort);
-        self.next_refresh = Instant::now() + REFRESH_INTERVAL;
+        if let Some(snapshot) = self.source.poll() {
+            self.snapshot = snapshot;
+            sort_apps(&mut self.snapshot.apps, self.sort);
+        }
     }
 
     fn rows(&self) -> Vec<Row> {
@@ -197,9 +200,7 @@ impl MonitoringApp {
 
 impl eframe::App for MonitoringApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        if Instant::now() >= self.next_refresh {
-            self.refresh();
-        }
+        self.refresh();
         if self
             .notice
             .as_ref()
@@ -210,7 +211,7 @@ impl eframe::App for MonitoringApp {
         let mut actions = read_keys(ui.ctx(), self.is_help_open);
         let rows = self.rows();
         let footer_state = FooterState {
-            is_demo: self.is_demo,
+            is_demo: self.source.is_demo(),
             notice: self.notice.as_ref().map(|(notice, _)| notice.as_str()),
             last_action: self.last_action.as_deref(),
         };
@@ -232,8 +233,7 @@ impl eframe::App for MonitoringApp {
         if let Some(screenshot) = &mut self.screenshot {
             screenshot.step(ui.ctx());
         }
-        let until_refresh = self.next_refresh.saturating_duration_since(Instant::now());
         ui.ctx()
-            .request_repaint_after(until_refresh.min(NOTICE_DURATION));
+            .request_repaint_after(REFRESH_INTERVAL.min(NOTICE_DURATION));
     }
 }

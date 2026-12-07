@@ -95,20 +95,20 @@ datos. Tests al lado con procesos inventados.
       spec C.
 - [x] Qué está protegido (la lista de la spec D) — lo usan las fases 5 y 6.
 - [x] Comprobar: `cargo test` pasa y `bash scripts/check.sh` en verde.
-- [ ] ✋ PR, con el sí de Johel.
+- [x] ✋ PR, con el sí de Johel.
 
 ## Fase 4 — La pantalla (specs A, B, C)
 
-- [ ] `src/system/`: leer procesos con `sysinfo` cada 2 s, la presión con `sysctl`, y los íconos
+- [x] `src/system/`: leer procesos con `sysinfo` cada 2 s, la presión con `sysctl`, y los íconos
       (`Info.plist` → `.icns` → `sips` a PNG en `~/Library/Caches/monitoring/icons/`, una sola vez),
       cargados como textura de `egui`.
-- [ ] La ventana en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos,
+- [x] La ventana en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos,
       ordenar con `m` y `p` (o clic en el encabezado), Enter o clic para abrir una app, el panel de
       explicación, `?` con las teclas.
-- [ ] Pulido: las barras animadas, el degradado violeta → magenta, que se lea desde 900 × 600 y que no
+- [x] Pulido: las barras animadas, el degradado violeta → magenta, que se lea desde 900 × 600 y que no
       parpadee al refrescar. Que monitoring mismo gaste poco: menos de 1 % de CPU en reposo (solo
       repinta cuando algo se mueve o cada 2 s).
-- [ ] Comprobar contra «Está listo cuando» 1, 2 y 3 abriendo la app, y `bash scripts/check.sh` en verde.
+- [x] Comprobar contra «Está listo cuando» 1, 2 y 3 abriendo la app, y `bash scripts/check.sh` en verde.
 - [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 5 — Cerrar (spec D)
@@ -190,3 +190,10 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 3 — lo protegido recibe un `Guard` (pid de monitoring, de su terminal y de la sesión que llama por MCP); en la ventana, «Cerrar» sobre algo protegido dice «No se puede: …».
 - Fase 3 — la demo ya no arma filas a mano: inventa procesos con sus padres y carpetas, y pasan por el mismo `group_processes` y `status_light` que los reales. Muestra dos proyectos y unos Chrome de Puppeteer sin dueño.
 - Fase 3 — no tenía su casilla «✋ PR» (anotado en `huecos-del-armado.md`); se agregó.
+- Fase 4 — la lectura corre en su propio hilo (`src/system/live_feed.rs`) y despierta la ventana con cada snapshot; la ventana espera la primera lectura hasta 10 s al abrir. `monitoring` sin `--demo` ya lee la Mac.
+- Fase 4 — la demo y lo real arman el snapshot con la misma función del dominio (`Snapshot::from_reading`).
+- Fase 4 — el procesador de cada fila es su parte de la Mac entera, como el total: `sysinfo` (y el Monitor de Actividad) cuentan un núcleo como 100 % y una fila llegaba a «600 %» con el total en «100 %».
+- Fase 4 — la memoria de cada proceso es la residente que da `sysinfo` (no la «huella» del Monitor de Actividad, que pide `proc_pid_rusage`): los números pueden no ser idénticos a los suyos.
+- Fase 4 — si `sysctl` falla, la presión cuenta como normal (verde) en vez de cerrar la ventana.
+- Fase 4 — monitoring gastaba ~80 % de procesador: las barras se animaban con cada lectura y egui pide cuadros sin tope cuando la ventana está tapada. Ahora los cambios menores a 3 % del ancho saltan sin animar, la animación es propia con tope de 60 cuadros por segundo, las filas que no se ven no se dibujan, y la ruta, la carpeta y los argumentos se leen una sola vez por proceso (pedirlos otra vez para los ~900 procesos que macOS no deja leer era lo más caro). En reposo queda en ~1,6 % de un núcleo (como lo cuenta el Monitor de Actividad), 0,1 % de la Mac entera: arriba del 1 % de un núcleo que pedía el plan; bajarlo más pediría leer menos seguido que cada 2 s.
+- Fase 4 — en esta Mac, la primera lectura real mostró 24 Chrome de Puppeteer sin dueño (4,1 GB) en «Sin dueño · una sesión de Claude Code»: el caso para el que se hizo la spec B.

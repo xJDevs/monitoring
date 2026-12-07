@@ -13,6 +13,7 @@ mod list_columns;
 mod rows;
 mod screen;
 mod screenshot;
+mod snapshot_source;
 mod status_card;
 mod style;
 mod ui_action;

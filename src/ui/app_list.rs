@@ -108,6 +108,9 @@ fn draw_row(ui: &mut Ui, screen: &mut Screen, row_index: usize) {
     };
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
     let is_selected = row_index == screen.selected;
     paint_background(ui, rect, &response, is_selected);
     if is_selected && screen.should_scroll_to_selected {

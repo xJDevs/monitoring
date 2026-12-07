@@ -8,13 +8,6 @@ use super::{
 
 /// What macOS measures (`kern.memorystatus_vm_pressure_level`): 1 normal, 2 warning, 4 critical.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "la demo usa solo Warning; la fase 4 lee las tres de sysctl"
-    )
-)]
 pub enum MemoryPressure {
     Normal,
     Warning,
@@ -23,10 +16,6 @@ pub enum MemoryPressure {
 
 impl MemoryPressure {
     /// `None` for a value macOS does not document.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "la fase 4 lo llama con lo que lee de sysctl")
-    )]
     pub fn from_sysctl_level(level: u32) -> Option<Self> {
         match level {
             1 => Some(Self::Normal),
