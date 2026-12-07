@@ -10,7 +10,13 @@ use super::{
     style::{self, Weight, font},
     ui_action::UiAction,
 };
-use crate::{domain::app_group::SortKey, theme};
+use crate::{
+    domain::{
+        app_group::{AppKind, SortKey},
+        format::format_count,
+    },
+    theme,
+};
 
 const APP_ROW_HEIGHT: f32 = 50.0;
 const PROCESS_ROW_HEIGHT: f32 = 30.0;
@@ -162,11 +168,13 @@ fn paint_app_row(
         font(15.0, Weight::Medium),
         theme::TEXT,
     );
-    let count = app.process_count();
-    let subtitle = if count == 1 {
-        "1 proceso".to_string()
-    } else {
-        format!("{count} procesos")
+    let processes = format_count(app.process_count(), "proceso", "procesos");
+    let subtitle = match &app.kind {
+        AppKind::Project { session_count, .. } => {
+            let sessions = format_count(*session_count, "sesión", "sesiones");
+            format!("{sessions} · {processes}")
+        }
+        _ => processes,
     };
     painter.text(
         pos2(name_x, rect.center().y + 10.0),

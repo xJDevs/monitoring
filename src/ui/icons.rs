@@ -16,7 +16,8 @@ use crate::{
 };
 
 const SYSTEM_ICON: &str = "⌘";
-const DEVELOPER_ICON: &str = ">_";
+const PROJECT_ICON: &str = ">_";
+const OWNERLESS_ICON: &str = "?";
 
 #[derive(Default)]
 pub struct IconSet {
@@ -41,7 +42,9 @@ impl IconSet {
                 }
             }
             AppKind::System => paint_badge(ui, rect, SYSTEM_ICON, theme::LINE_STRONG),
-            AppKind::Developer => paint_badge(ui, rect, DEVELOPER_ICON, theme::LINE_STRONG),
+            AppKind::Project { .. } => paint_badge(ui, rect, PROJECT_ICON, theme::ACCENT_DEEP),
+            AppKind::Ownerless { .. } => paint_badge(ui, rect, OWNERLESS_ICON, theme::WARNING),
+            AppKind::Loose => paint_badge(ui, rect, &initial(&app.name), theme::LINE_STRONG),
         }
     }
 }

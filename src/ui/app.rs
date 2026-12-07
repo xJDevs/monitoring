@@ -22,6 +22,7 @@ use super::{
 use crate::domain::{
     app_group::{SortKey, sort_apps},
     demo_snapshot::demo_snapshot,
+    protection::{Guard, why_protected},
     snapshot::Snapshot,
 };
 
@@ -164,18 +165,33 @@ impl MonitoringApp {
         }
     }
 
-    /// In the demo nothing is closed: it says what would happen.
+    /// What is protected is never closed (spec D). In the demo nothing is closed: it says what
+    /// would happen.
     fn close_selected(&mut self, row: Option<&Row>, is_forced: bool) {
         let name = match row.map(|row| &row.key) {
             Some(RowKey::App(name) | RowKey::Process { app: name, .. }) => name.clone(),
             None => return,
         };
+        let guard = Guard {
+            monitoring_pid: std::process::id(),
+            ..Guard::default()
+        };
+        let protected = self
+            .snapshot
+            .apps
+            .iter()
+            .find(|app| app.name == name)
+            .and_then(|app| why_protected(app, &guard));
         let verb = if is_forced {
             "se forzaría el cierre de"
         } else {
             "se cerraría, como Cmd+Q,"
         };
-        self.notice = Some((format!("Demo: aquí {verb} {name}"), Instant::now()));
+        let notice = match protected {
+            Some(reason) => format!("No se puede: {reason}"),
+            None => format!("Demo: aquí {verb} {name}"),
+        };
+        self.notice = Some((notice, Instant::now()));
     }
 }
 

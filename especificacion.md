@@ -24,7 +24,8 @@ Orbit.
 
 1. Abro Monitoring desde Spotlight o el Dock y en cinco segundos sé si la Mac está bien o apretada, qué
    app tiene la culpa y qué hacer.
-2. Veo cada app una sola vez y con su ícono: Chrome sumado, no 40 «Chrome Helper».
+2. Veo cada app una sola vez y con su ícono: Chrome sumado, no 40 «Chrome Helper». Veo qué lanzó cada
+   proyecto (sus sesiones de Claude Code y sus MCP) y lo que quedó sin dueño.
 3. Me paro en un proceso raro (`mds_stores`, `WindowServer`) y me dice en una línea qué es y si lo puedo
    cerrar.
 4. Cierro una app con una tecla; un proceso del sistema no se deja cerrar.
@@ -45,8 +46,12 @@ Orbit.
     es verde.
   - La CPU suma al semáforo solo si pasa de 85 % por más de 10 segundos seguidos: entonces es amarillo
     aunque la memoria esté verde.
-  - La culpable es la app con más RAM si el rojo o amarillo vino de memoria, la de más CPU si vino de
-    CPU: «La Mac está apretada: Chrome usa 6,2 GB».
+  - La culpable es la fila con más RAM si el rojo o amarillo vino de memoria, la de más CPU si vino de
+    CPU: «La Mac está apretada: Chrome usa 6,2 GB». «Sistema» nunca es la culpable (no se puede
+    cerrar): se salta a la siguiente.
+  - Qué hacer depende de la culpable: una app, «cierra las ventanas de Chrome que no estés usando»;
+    un proyecto, «cierra las sesiones de huerto que no estés usando»; lo sin dueño, «nadie lo está
+    usando: ciérralo».
   - Debajo, en chico: RAM usada / total, swap usado y CPU total, con una barra cada uno.
 - **Cubre:** 1.
 
@@ -59,9 +64,21 @@ Orbit.
     `/Applications/Google Chrome.app/…`); los helpers dentro de `Frameworks/` y `Helpers/` del mismo
     `.app` suman a esa app. Ejemplo: 40 procesos de Chrome → una fila «Google Chrome · 3,2 GB · 40
     procesos».
-  - Lo que no vive en un `.app` va al grupo **«Sistema»** (rutas en `/System`, `/usr/libexec`,
-    `/usr/sbin`) o **«Terminal y desarrollo»** (lo demás: `node`, `cargo`, `python`, `claude`), cada
-    uno como una fila que se abre.
+  - **Por quién lo lanzó:** cada proceso sube por la cadena de padres. Si llega a una sesión de un
+    agente (`claude` o `claude.exe` es Claude Code; `codex` es Codex), suma a esa sesión, aunque viva
+    en un `.app` (el Chrome que abre un MCP es de esa sesión, no tu Chrome). Las sesiones se juntan por
+    proyecto, que es el nombre de la carpeta donde arrancó la sesión: una fila «Claude Code · huerto ·
+    5 sesiones», con todo lo que esas sesiones lanzaron (sus MCP, `node`, `python`, navegadores).
+    Ejemplo: 5 sesiones en 2 proyectos dan 2 filas; cada una se abre y muestra sus procesos.
+  - **Sin dueño:** un proceso cuyo padre es `launchd` porque quien lo lanzó ya terminó, y que se nota
+    abandonado (un navegador automatizado, con `--remote-debugging-port`, `--remote-debugging-pipe` o
+    `--headless`, o algo que arrancó en la carpeta temporal de una sesión, `/private/tmp/claude-…`).
+    Van a una fila **«Sin dueño · <proyecto>»**: el proyecto de la sesión viva cuya carpeta contiene la
+    suya; si arrancó en la carpeta temporal de una sesión (no se sabe de cuál), «Sin dueño · una
+    sesión de Claude Code». Ejemplo: unos Chrome de Puppeteer que quedaron abiertos tras un render.
+  - Lo demás va a **«Sistema»** (rutas en `/System`, `/usr/libexec`, `/usr/sbin` o `/sbin`, o el
+    proceso no deja leer su ruta; las apps de `/System/Applications`, como Notas, son apps) o se
+    agrupa **por nombre** (dos `ffmpeg` sueltos son una fila «ffmpeg · 2 procesos»).
   - Enter (o un clic) abre una app y muestra sus procesos uno por uno.
   - El **ícono** sale del `.icns` del `.app` (`CFBundleIconFile` de su `Info.plist`), convertido a PNG
     una vez con `sips` y guardado en `~/Library/Caches/monitoring/icons/`. Se dibuja nítido en la
@@ -78,6 +95,10 @@ Orbit.
     `launchd`, `syspolicyd`, `trustd`, `backupd`, `softwareupdated`, `Spotlight`…). Ejemplo:
     «`mds_stores` — Spotlight indexando tus archivos. Baja solo cuando termina. No lo cierres.»
   - Una app con `.app`: «App que abriste tú. Cerrarla es como Cmd+Q».
+  - Un proyecto: «Sesiones de Claude Code abiertas en huerto, con lo que lanzaron. Cerrarlas corta lo
+    que estén haciendo; la conversación queda guardada (`claude --resume`)».
+  - Lo sin dueño: «Quedó abierto: quien lo lanzó ya terminó y nadie lo está usando. Cerrarlo no pierde
+    nada».
   - Lo desconocido: «No lo conozco. Está en <ruta>». Nunca se inventa una explicación.
 - **Cubre:** 3.
 
@@ -90,7 +111,8 @@ Orbit.
   - **Forzar** = `SIGKILL` a todos sus procesos; pide confirmar con `s` y avisa que se pierde lo no
     guardado.
   - **Protegidos, nunca se cierran:** todo el grupo «Sistema», Finder, Dock, WindowServer, loginwindow,
-    el propio monitoring, la terminal desde donde se abrió (si la hay) y el agente que lo llama. Intentarlo
+    el propio monitoring, la terminal desde donde se abrió (si la hay) y la sesión del agente que lo
+    llama (con todo lo que lanzó). Intentarlo
     muestra «No se puede: <por qué>».
 - **Cubre:** 4.
 
