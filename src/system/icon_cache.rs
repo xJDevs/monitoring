@@ -6,14 +6,18 @@ use std::{
     process::Command,
 };
 
-const ICON_SIZE_PX: &str = "128";
+const ICON_SIZE_PX: &str = "256";
 const DEFAULT_ICON_FILE: &str = "AppIcon";
 
 /// The cached PNG of the app's icon, converting it the first time. `None` if it has none.
 pub fn icon_png(bundle_path: &str) -> Option<PathBuf> {
     let bundle = Path::new(bundle_path);
     let cache_dir = cache_dir()?;
-    let png = cache_dir.join(format!("{}.png", bundle.file_stem()?.to_string_lossy()));
+    let file_name = format!(
+        "{}-{ICON_SIZE_PX}.png",
+        bundle.file_stem()?.to_string_lossy()
+    );
+    let png = cache_dir.join(file_name);
     if png.exists() {
         return Some(png);
     }

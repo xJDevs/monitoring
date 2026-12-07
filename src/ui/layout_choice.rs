@@ -1,4 +1,4 @@
-//! The three layouts of the design round, switched with `1`, `2` and `3`.
+//! The three layouts of the design round, switched with `1`, `2` and `3` or a click in the footer.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutChoice {
@@ -13,13 +13,11 @@ pub enum LayoutChoice {
 impl LayoutChoice {
     pub const ALL: [Self; 3] = [Self::Banner, Self::Split, Self::Cards];
 
-    pub fn from_key(key: char) -> Option<Self> {
-        match key {
-            '1' => Some(Self::Banner),
-            '2' => Some(Self::Split),
-            '3' => Some(Self::Cards),
-            _ => None,
-        }
+    /// `--layout 2` or the key `2`.
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|choice| choice.key().to_string() == key)
     }
 
     pub fn key(self) -> char {

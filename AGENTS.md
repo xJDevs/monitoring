@@ -9,13 +9,13 @@ se decidió está en [especificacion.md](especificacion.md); cómo se construye,
   está decidido, usa sus «Decisiones por defecto» o la opción más simple, y anótalo en «Qué se decidió
   en el camino».
 - **Solo te detienes en las paradas ✋:** elegir el layout, abrir un PR y la prueba final de Johel.
-- **El diseño va primero, en una sola ronda dentro de la propia terminal** (`monitoring --demo`, tres
+- **El diseño va primero, en una sola ronda dentro de la propia ventana** (`monitoring --demo`, tres
   layouts con las teclas `1`, `2` y `3`). Nada se construye con datos reales antes de que Johel elija.
   Johel pidió poca ceremonia: el pulido va dentro de la construcción, no en rondas aparte.
 - **Rápido nunca es feo:** se recorta alcance, nunca la calidad del diseño. Dark, la paleta de Orbit de
   la especificación, fácil de leer.
 - **La firma de Johel:** la pantalla de ayuda (`?`) termina con «made with ♥ by @johelgr» en su última
-  línea, en inglés a propósito, en el color apagado. La terminal no dibuja, así que es texto; nunca se
+  línea, en inglés a propósito, en el color apagado. Es texto, no un dibujo; nunca se
   quita ni se cambia.
 - **Solo esta Mac.** Se construye, se prueba y se instala aquí, en macOS.
 - **MCP:** este proyecto no usa MCP de terceros: **es** uno. `.mcp.json` (Claude Code) y
@@ -74,10 +74,10 @@ reglas; lo que tiene puerta, la puerta lo hace cumplir.
 1. **Un árbol fijo.** Cada cosa vive en su carpeta, siempre la misma:
 
    ```text
-   src/main.rs        decide: la TUI, `--demo` o `mcp`; nada más
+   src/main.rs        decide: la ventana, `--demo` o `mcp`; nada más
    src/domain/        agrupar por app, el semáforo, las explicaciones, qué está protegido: puro, con tests
    src/system/        lo que habla con macOS: sysinfo, sysctl, íconos, cerrar apps
-   src/tui/           las pantallas, un archivo por panel
+   src/ui/            la ventana, un archivo por panel
    src/mcp/           las cuatro herramientas
    src/config/        config.toml, el permiso y el registro de acciones
    src/theme.rs       los colores
@@ -86,11 +86,11 @@ reglas; lo que tiene puerta, la puerta lo hace cumplir.
    En la raíz del repo, solo la configuración y los documentos: nada suelto (capturas, borradores,
    pruebas). Puerta: `scripts/check-tree.sh`.
 2. **El dominio, aparte de todo.** `src/domain/` recibe datos y devuelve datos: no usa `sysinfo`,
-   `ratatui`, `rmcp` ni el sistema de archivos. La TUI y el MCP llaman al mismo dominio; lo de macOS
+   `egui`, `rmcp` ni el sistema de archivos. La ventana y el MCP llaman al mismo dominio; lo de macOS
    entra solo por `src/system/`. Ningún patrón más. Puerta: revisión (`use` de esas librerías dentro de
    `domain/` es un error).
 3. **Ningún color suelto.** Todos los colores viven en `src/theme.rs`, con el nombre de su rol
-   (`theme::ACCENT`, `theme::DANGER`). Fuera de él no hay `Color::Rgb`, `Color::Magenta` ni un hex.
+   (`theme::ACCENT`, `theme::DANGER`). Fuera de él no hay `Color32::from_rgb`, `Color32::RED` ni un hex.
    Puerta: `scripts/check-styles.sh`.
 4. **Archivos y funciones chicos:** 300 líneas por archivo y 100 por función como mucho; una
    responsabilidad por archivo. Lo que crece se parte por lo que hace. Puerta: `clippy.toml`

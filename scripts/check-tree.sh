@@ -29,8 +29,8 @@ done
 for file in $(printf '%s\n' "$files" | grep '^src/'); do
   case "$file" in
     src/main.rs | src/theme.rs) ;;
-    src/domain/*.rs | src/system/*.rs | src/tui/*.rs | src/mcp/*.rs | src/config/*.rs) ;;
-    src/domain/*/*.rs | src/system/*/*.rs | src/tui/*/*.rs | src/mcp/*/*.rs | src/config/*/*.rs) ;;
+    src/domain/*.rs | src/system/*.rs | src/ui/*.rs | src/mcp/*.rs | src/config/*.rs) ;;
+    src/domain/*/*.rs | src/system/*/*.rs | src/ui/*/*.rs | src/mcp/*/*.rs | src/config/*/*.rs) ;;
     *) miss "'$file' is outside the tree of src/ (AGENTS.md, «El código», rule 1)" ;;
   esac
   if [ -f "$file" ] && [ "${file##*.}" = rs ]; then

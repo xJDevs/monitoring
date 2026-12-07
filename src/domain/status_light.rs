@@ -19,6 +19,19 @@ impl StatusLevel {
             Self::Squeezed => "La Mac está apretada",
         }
     }
+
+    /// What the level means, for someone who does not know what memory pressure is.
+    pub fn meaning(self) -> &'static str {
+        match self {
+            Self::Fine => "Tu Mac tiene memoria de sobra.",
+            Self::Tight => {
+                "La memoria se está llenando y macOS empezó a usar el disco, que es más lento."
+            }
+            Self::Squeezed => {
+                "No queda memoria libre: la Mac va lenta porque trabaja con el disco."
+            }
+        }
+    }
 }
 
 /// The app to blame and what it uses: «Google Chrome» and «3,2 GB».
@@ -35,10 +48,14 @@ pub struct StatusLight {
 }
 
 impl StatusLight {
-    /// «Google Chrome usa 3,2 GB».
-    pub fn culprit_phrase(&self) -> Option<String> {
-        self.culprit
-            .as_ref()
-            .map(|culprit| format!("{} usa {}", culprit.app_name, culprit.usage))
+    /// What to do now, in one line.
+    pub fn advice(&self) -> String {
+        match (&self.level, &self.culprit) {
+            (StatusLevel::Fine, _) | (_, None) => "No tienes que hacer nada.".to_string(),
+            (_, Some(culprit)) => format!(
+                "Si la notas lenta, cierra las ventanas de {} que no estés usando.",
+                culprit.app_name
+            ),
+        }
     }
 }
