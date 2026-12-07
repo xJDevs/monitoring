@@ -1,0 +1,129 @@
+//! What is never closed (spec D), and why, in words: all of «Sistema», what macOS needs, monitoring
+//! itself, the terminal it was opened from and the agent session that is calling it.
+
+use super::app_group::{AppGroup, AppKind};
+
+/// The processes macOS needs even when they show up outside «Sistema».
+const ALWAYS_PROTECTED: [&str; 4] = ["Finder", "Dock", "WindowServer", "loginwindow"];
+
+/// The processes of this moment that keep monitoring alive.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Guard {
+    pub monitoring_pid: u32,
+    /// The terminal monitoring was opened from, if any.
+    pub terminal_pid: Option<u32>,
+    /// The agent session calling the MCP server, if any.
+    pub caller_session_pid: Option<u32>,
+}
+
+/// `None` when the row can be closed; otherwise why not, to show after «No se puede: ».
+pub fn why_protected(app: &AppGroup, guard: &Guard) -> Option<String> {
+    if app.kind == AppKind::System {
+        return Some("es parte de macOS y la Mac lo necesita para funcionar.".to_string());
+    }
+    let has = |pid: Option<u32>| {
+        pid.is_some_and(|pid| app.processes.iter().any(|process| process.pid == pid))
+    };
+    if let Some(process) = app
+        .processes
+        .iter()
+        .find(|process| ALWAYS_PROTECTED.contains(&process.name.as_str()))
+    {
+        return Some(format!(
+            "{} lo necesita macOS para funcionar.",
+            process.name
+        ));
+    }
+    if has(Some(guard.monitoring_pid)) {
+        return Some("ahí corre monitoring.".to_string());
+    }
+    if has(guard.terminal_pid) {
+        return Some("es la terminal desde donde abriste monitoring.".to_string());
+    }
+    if has(guard.caller_session_pid) {
+        return Some("es la sesión del agente que te está ayudando ahora.".to_string());
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::{
+        grouping::group_processes,
+        test_processes::{find, in_folder, process},
+    };
+
+    fn rows() -> Vec<AppGroup> {
+        group_processes(vec![
+            process(90, 1, "coreaudiod", "/usr/sbin/coreaudiod"),
+            process(
+                91,
+                1,
+                "Finder",
+                "/Applications/Finder.app/Contents/MacOS/Finder",
+            ),
+            process(
+                92,
+                1,
+                "Slack",
+                "/Applications/Slack.app/Contents/MacOS/Slack",
+            ),
+            process(
+                93,
+                1,
+                "Warp",
+                "/Applications/Warp.app/Contents/MacOS/stable",
+            ),
+            process(94, 93, "monitoring", "/opt/cargo/bin/monitoring"),
+            in_folder(
+                process(95, 1, "claude", "/opt/homebrew/bin/claude"),
+                "/Users/ana/code/huerto",
+            ),
+            in_folder(
+                process(96, 1, "claude", "/opt/homebrew/bin/claude"),
+                "/Users/ana/code/faro",
+            ),
+        ])
+    }
+
+    fn guard() -> Guard {
+        Guard {
+            monitoring_pid: 94,
+            terminal_pid: Some(93),
+            caller_session_pid: Some(95),
+        }
+    }
+
+    #[test]
+    fn the_system_and_what_macos_needs_are_never_closed() {
+        let rows = rows();
+        assert!(why_protected(find(&rows, "Sistema"), &guard()).is_some());
+        let finder = why_protected(find(&rows, "Finder"), &guard());
+        assert_eq!(
+            finder.as_deref(),
+            Some("Finder lo necesita macOS para funcionar.")
+        );
+    }
+
+    #[test]
+    fn monitoring_its_terminal_and_the_calling_session_are_kept() {
+        let rows = rows();
+        assert_eq!(
+            why_protected(find(&rows, "monitoring"), &guard()).as_deref(),
+            Some("ahí corre monitoring.")
+        );
+        assert!(why_protected(find(&rows, "Warp"), &guard()).is_some());
+        assert!(why_protected(find(&rows, "Claude Code · huerto"), &guard()).is_some());
+    }
+
+    #[test]
+    fn an_app_and_another_session_can_be_closed() {
+        let rows = rows();
+        assert_eq!(why_protected(find(&rows, "Slack"), &guard()), None);
+        assert_eq!(
+            why_protected(find(&rows, "Claude Code · faro"), &guard()),
+            None
+        );
+    }
+}

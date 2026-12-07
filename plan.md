@@ -76,22 +76,26 @@ ronda**, y el pulido va dentro de la fase 4.
       palabras, y lo que se puede hacer se ve (clic o tecla). Las barras crecen suave al refrescar.
 - [x] Mensaje a Johel: por layout, qué apuesta y su riesgo en una línea, y tu voto.
 - [x] ✋ **Johel elige** (o mezcla). Se anota en «Qué se decidió en el camino».
-- [ ] ✋ PR, con el sí de Johel.
+- [x] ✋ PR, con el sí de Johel.
 
 ## Fase 3 — El dominio (specs A, B, C)
 
-Todo en `src/domain/`, puro: recibe una lista de procesos (pid, nombre, ruta, RAM, CPU) y devuelve
+Todo en `src/domain/`, puro: recibe una lista de procesos (pid, padre, nombre, ruta, carpeta, si es un navegador automatizado, RAM, CPU) y devuelve
 datos. Tests al lado con procesos inventados.
 
-- [ ] Agrupar por app: el `.app` más externo de la ruta; «Sistema» y «Terminal y desarrollo» para el
-      resto. Test: 40 procesos con rutas dentro de `Google Chrome.app` dan una fila con la suma — spec B.
-- [ ] El semáforo: presión de memoria → color y frase; la regla de la CPU sobre 85 % por 10 s; la
+- [x] Agrupar (spec B): el `.app` más externo de la ruta; por quién lo lanzó, las sesiones de Claude
+      Code y Codex juntas por proyecto con todo lo que lanzaron; lo sin dueño; «Sistema»; lo demás por
+      nombre. Tests: 40 procesos dentro de `Google Chrome.app` dan una fila con la suma; tres sesiones
+      en dos proyectos dan dos filas con sus MCP; un Chrome automatizado hijo de `launchd` va a «Sin
+      dueño» — spec B.
+- [x] El semáforo: presión de memoria → color y frase; la regla de la CPU sobre 85 % por 10 s; la
       culpable. Tests con los ejemplos de la spec A — spec A.
-- [ ] Las explicaciones: el diccionario de unos 30 procesos de macOS, la frase para apps con `.app` y
+- [x] Las explicaciones: el diccionario de unos 30 procesos de macOS, la frase para apps con `.app` y
       para lo desconocido. Test: `mds_stores` da su frase; un nombre inventado da «No lo conozco» —
       spec C.
-- [ ] Qué está protegido (la lista de la spec D) — lo usan las fases 5 y 6.
-- [ ] Comprobar: `cargo test` pasa y `bash scripts/check.sh` en verde.
+- [x] Qué está protegido (la lista de la spec D) — lo usan las fases 5 y 6.
+- [x] Comprobar: `cargo test` pasa y `bash scripts/check.sh` en verde.
+- [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 4 — La pantalla (specs A, B, C)
 
@@ -176,3 +180,13 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 2 — en la demo, «Cerrar» y «Forzar» (botones, `c` y `F`) no cierran nada: muestran al pie «Demo: aquí se cerraría…». Solo se activan si la explicación dice que se puede cerrar.
 - Fase 2 — `scripts/check-styles.sh` buscaba `Rgba` y `from_rgb` sueltos y marcaba `Rgba8` y `from_rgba_unmultiplied` (formatos de imagen, no colores): ahora busca `\bRgba\b` y `from_rgb(`.
 - Fase 2 — **Johel eligió el layout 2, «Lista»**: la lista de apps a la izquierda y, fija a la derecha, el semáforo con los tres números y debajo la explicación con «Cerrar» y «Forzar». Salieron los layouts 1 y 3 (`app_cards.rs`, `layout_choice.rs`), las teclas `1` `2` `3`, sus botones del pie y `--layout`. Los tres números van en una línea cada uno; lo que significan sale al pasar el mouse.
+- Fase 3 — Johel quiere ver «quién lanzó qué» (cuántos Chrome y sesiones son de cada proyecto). Para diseñarlo se miró su Monitor de Actividad y la cadena de padres de esta Mac, solo leyendo; nada de eso entra al repo: los tests y la demo usan proyectos inventados (huerto, faro). La spec B pasó a «por quién lo lanzó».
+- Fase 3 — cada proyecto es **su propia fila** («Claude Code · huerto», con «3 sesiones · 9 procesos» abajo), no una fila «Claude Code» que se abre por proyecto: la lista tiene dos niveles (app → procesos) y así no cambia.
+- Fase 3 — una sesión es un proceso `claude`/`claude.exe` (Claude Code) o `codex` (Codex); su proyecto es el nombre de la carpeta donde arrancó (`sin carpeta` si macOS no la deja leer). La cadena de padres se sube hasta 64 pasos, por si hay un ciclo.
+- Fase 3 — sin dueño = hijo de `launchd` y (navegador automatizado o arrancó en `/private/tmp/claude-…`). Si arrancó en la carpeta temporal no se sabe de qué sesión era: la fila dice «Sin dueño · una sesión de Claude Code».
+- Fase 3 — «Sistema» son las rutas en `/System/`, `/usr/libexec/`, `/usr/sbin/` y `/sbin/`, o sin ruta; `/usr/bin` no (ahí casi no corre nada del sistema y confundía). Las apps de `/System/Applications/` (Notas) son apps.
+- Fase 3 — la culpable nunca es «Sistema»: es la fila con más RAM (o con más procesador si la memoria está bien y la CPU no). Su consejo depende de qué es: ventanas de una app, sesiones de un proyecto, o «nadie lo está usando».
+- Fase 3 — la regla de la CPU vive en `CpuWatch` (`cpu_watch.rs`): recuerda desde cuándo pasa de 85 % y dice si van más de 10 s. Lo que solo usa la fase 4 (`CpuWatch`, `MemoryPressure::from_sysctl_level`, verde y rojo) lleva `#[cfg_attr(not(test), expect(dead_code))]` con su razón; la fase 4 los borra.
+- Fase 3 — lo protegido recibe un `Guard` (pid de monitoring, de su terminal y de la sesión que llama por MCP); en la ventana, «Cerrar» sobre algo protegido dice «No se puede: …».
+- Fase 3 — la demo ya no arma filas a mano: inventa procesos con sus padres y carpetas, y pasan por el mismo `group_processes` y `status_light` que los reales. Muestra dos proyectos y unos Chrome de Puppeteer sin dueño.
+- Fase 3 — no tenía su casilla «✋ PR» (anotado en `huecos-del-armado.md`); se agregó.

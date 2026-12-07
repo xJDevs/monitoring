@@ -11,7 +11,7 @@ use super::{
 use crate::{
     domain::{
         app_group::AppKind,
-        format::{format_bytes, format_percent},
+        format::{format_bytes, format_count, format_percent},
     },
     theme,
 };
@@ -50,6 +50,13 @@ fn draw_header(
             let kind = match (&selected.app.kind, selected.is_process) {
                 (_, true) => format!("Proceso de {}", selected.app.name),
                 (AppKind::Bundle { .. }, false) => "App".to_string(),
+                (AppKind::Project { session_count, .. }, false) => {
+                    format!(
+                        "Proyecto · {}",
+                        format_count(*session_count, "sesión", "sesiones")
+                    )
+                }
+                (AppKind::Ownerless { .. }, false) => "Quedó abierto, sin dueño".to_string(),
                 (_, false) => "Grupo de procesos".to_string(),
             };
             style::text(ui, kind, 13.0, Weight::Regular, theme::TEXT_MUTED);

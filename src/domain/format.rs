@@ -22,3 +22,12 @@ pub fn format_bytes(bytes: u64) -> String {
 pub fn format_percent(percent: f32) -> String {
     format!("{percent:.0} %")
 }
+
+/// «1 proceso», «9 procesos».
+pub fn format_count(count: usize, singular: &str, plural: &str) -> String {
+    if count == 1 {
+        format!("1 {singular}")
+    } else {
+        format!("{count} {plural}")
+    }
+}
