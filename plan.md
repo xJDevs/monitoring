@@ -47,7 +47,7 @@
         `VERIFY_CMD="bash scripts/check.sh"` para que `.githooks/pre-commit` lo corra antes de cada
         commit (y `git config core.hooksPath .githooks`).
 - [x] Comprobar: `cargo run` abre una pantalla vacía que sale con `q`, y `bash scripts/check.sh` en verde.
-- [ ] ✋ Git, con el sí de Johel: el primer commit en `main` (`chore: set up the project`), la licencia
+- [x] ✋ Git, con el sí de Johel: el primer commit en `main` (`chore: set up the project`), la licencia
       MIT con su nombre y el repo **público** (`gh repo create monitoring --public --source . --push`).
       Con el mismo sí, solo merge con «squash» (`gh api -X PATCH repos/<dueño>/monitoring -F
       allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false -f
@@ -58,11 +58,11 @@
 Sin HTML: la ronda es la propia app con datos de ejemplo. Johel pidió poca ceremonia: **una sola
 ronda**, y el pulido va dentro de la fase 4.
 
-- [ ] Antes de dibujar, mira cómo resuelve bottom (`btm`, `brew install bottom`) las gráficas y las
+- [x] Antes de dibujar, mira cómo resuelve bottom (`btm`, `brew install bottom`) las gráficas y las
       tablas: es referencia, no dependencia.
-- [ ] `monitoring --demo`: datos inventados pero creíbles (Chrome 3,2 GB con 40 procesos, Slack, Warp,
+- [x] `monitoring --demo`: datos inventados pero creíbles (Chrome 3,2 GB con 40 procesos, Slack, Warp,
       Claude, `mds_stores` alto, presión amarilla) y los íconos reales de esas apps si están instaladas.
-- [ ] Tres layouts con la paleta de `especificacion.md` («Diseño»), cambiables con las teclas `1`, `2`
+- [x] Tres layouts con la paleta de `especificacion.md` («Diseño»), cambiables con las teclas `1`, `2`
       y `3`. Cada uno resuelve distinto dónde va el semáforo, la lista y la explicación (por ejemplo:
       semáforo grande arriba y lista abajo; lista a la izquierda y explicación fija a la derecha; tarjetas
       grandes de las 5 que más pesan y el resto en lista). Las barras crecen suave al refrescar.
@@ -149,3 +149,11 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 1 — las dependencias que todavía nadie llama van en `[package.metadata.cargo-machete] ignored` y `[lints.cargo] unused_dependencies = "allow"` en `Cargo.toml`; cada fase saca de ahí las suyas al usarlas, y la fase 6 borra las dos listas.
 - Fase 1 — secretlint 14 ya trae `preset-recommend` adentro (el paquete aparte salió obsoleto): `check.sh` corre solo `secretlint@14.1.0`, el `.secretlintrc.json` sigue nombrando la regla, e ignora lo que ignora `.gitignore`.
 - Fase 1 — las reglas 4 y 7 de «El código» en `[lints.clippy]` de `Cargo.toml` (`too_many_lines`, `unwrap_used`, `expect_used`, `dbg_macro`, `print_stdout`, `print_stderr`, `todo`), permitidas solo en tests por `clippy.toml`.
+- Fase 2 — de bottom (`btm` 0.15) se tomó: el título dentro del borde de cada panel, la tecla de orden marcada en el encabezado (`▼ RAM`) y los números alineados a la derecha. Sus gráficas de 60 s y sus siete paneles no: a 100 × 30 se ve denso, y la historia no entra (especificación, «Qué no entra»).
+- Fase 2 — para la demo se adelantó del dominio lo que tenía que mostrar: los tipos (`AppGroup`, `Snapshot`, `StatusLight`), los números en español (`format.rs`) y el diccionario de 31 procesos (`known_processes.rs`, `explanation.rs`). La fase 3 los termina y les pone sus tests.
+- Fase 2 — los datos de la demo viven en `src/domain/demo_snapshot.rs`: son puros, inventados, y no leen nada de la Mac. Los íconos sí salen de los `.app` instalados (lo pide el plan); si una app no está, lleva su inicial.
+- Fase 2 — `src/system/icon_cache.rs` (plutil → `.icns` → `sips` a PNG de 128 px en `~/Library/Caches/monitoring/icons/`) se adelantó de la fase 4 porque la demo muestra íconos reales.
+- Fase 2 — hasta la fase 4, `monitoring` sin `--demo` sale con «todavía no lee la Mac: prueba `monitoring --demo`».
+- Fase 2 — `StatusLevel` lleva un `#[expect(dead_code)]` con su razón: la demo siempre es amarilla, y verde y rojo los calcula la fase 3 (que borra ese `expect`).
+- Fase 2 — las tablas de datos (`demo_snapshot.rs`, `known_processes.rs`) van con `#[rustfmt::skip]`, una fila por proceso: `rustfmt` las partía en cinco líneas cada una y la demo pasaba de 300.
+- Fase 2 — los nombres largos nunca se cortan: en las tarjetas el nombre tiene dos líneas, y en la lista se van primero la barra (bajo 52 columnas) y la columna de procesos (bajo 80). En el pie, las teclas se acortan antes de tapar la última acción del agente.
