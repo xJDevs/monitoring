@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#
+# pre-commit. Owned by the `security-checklist` skill.
+#
+# Runs on every commit, whoever makes it: Claude Code, Codex or the owner. The agents' own hooks
+# (.agents/hooks/) stop a bad command before it runs; this is the floor under them that no agent's
+# configuration can leave out. On since `pnpm install` (the kit's `prepare` runs
+# `git config core.hooksPath .githooks`); a stack without the kit runs that line once by hand.
+#
+#   1. No commit on a branch that deploys (DEPLOYED_BRANCHES) — except the repo's first commit.
+#   2. VERIFY_CMD must be green.
+#   3. scripts/revisar-pasos.sh, if the project has it, must be green: every decided thing has its step,
+#      and nothing names what is gone. A change lands with everything that names it up to date.
+#
+# Settings: .agents/hooks/project.conf. Tests: .agents/hooks/githooks.test.sh.
+
+set -uo pipefail
+
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+DEPLOYED_BRANCHES="main master"
+VERIFY_CMD=""
+# shellcheck source=/dev/null
+[ -f "$ROOT/.agents/hooks/project.conf" ] && . "$ROOT/.agents/hooks/project.conf"
+
+if git rev-parse --verify --quiet HEAD >/dev/null; then
+  branch=$(git branch --show-current)
+  for deployed in $DEPLOYED_BRANCHES; do
+    if [ "$branch" = "$deployed" ]; then
+      echo "pre-commit: '$branch' deploys. Commit on a branch of your own and open a PR." >&2
+      exit 1
+    fi
+  done
+fi
+
+if [ -n "${VERIFY_CMD//[[:space:]]/}" ]; then
+  if ! (cd "$ROOT" && bash -c "$VERIFY_CMD"); then
+    echo "" >&2
+    echo "pre-commit: '$VERIFY_CMD' is red. Fix the cause and commit again." >&2
+    exit 1
+  fi
+fi
+
+if [ -f "$ROOT/scripts/revisar-pasos.sh" ]; then
+  if ! (cd "$ROOT" && bash scripts/revisar-pasos.sh .); then
+    echo "" >&2
+    echo "pre-commit: scripts/revisar-pasos.sh is red. Bring what it lists up to date in this same commit." >&2
+    exit 1
+  fi
+fi
+exit 0

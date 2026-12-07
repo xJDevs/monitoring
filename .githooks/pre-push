@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#
+# pre-push. Owned by the `security-checklist` skill. Runs on every push, whoever makes it.
+#
+#   1. No push to a branch that deploys once the remote has it: that branch changes through a PR,
+#      merged by the owner. The first push, which creates it, passes.
+#   2. No force push: history the remote already has is not rewritten.
+#   3. No deleting a remote branch from here.
+#
+# The server is the last word: the deployed branch's protection on GitHub (armar.md, §6) blocks the
+# same things even for a push that never ran this hook. Settings: .agents/hooks/project.conf.
+# Tests: .agents/hooks/githooks.test.sh.
+
+set -uo pipefail
+
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+DEPLOYED_BRANCHES="main master"
+# shellcheck source=/dev/null
+[ -f "$ROOT/.agents/hooks/project.conf" ] && . "$ROOT/.agents/hooks/project.conf"
+
+refuse() {
+  echo "pre-push: $1" >&2
+  exit 1
+}
+
+is_zero() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+
+while read -r _local_ref local_sha remote_ref remote_sha; do
+  [ -n "${remote_ref:-}" ] || continue
+  branch=${remote_ref#refs/heads/}
+  is_zero "$local_sha" && refuse "deleting '$branch' on the remote — ask the owner."
+  is_zero "$remote_sha" && continue # a new branch on the remote: nothing to rewrite yet
+  for deployed in $DEPLOYED_BRANCHES; do
+    [ "$branch" = "$deployed" ] && refuse "'$branch' deploys. Push your own branch and open a PR."
+  done
+  git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null ||
+    refuse "force push to '$branch' — history the remote already has is not rewritten."
+done
+exit 0

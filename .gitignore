@@ -1,0 +1,21 @@
+# secrets: only the example is committed
+.env*
+!.env.example
+!.env.mcp.example
+
+# the done-gate hook's per-machine state
+.agents/.state/
+
+# OS and editor noise
+.DS_Store
+
+# real material with personal data (invoices, emails, captures): read locally, never committed
+privado/
+
+# Rust build output
+/target/
+
+
+# Added by cargo
+
+/target

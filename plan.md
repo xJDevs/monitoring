@@ -1,0 +1,151 @@
+# monitoring — plan
+
+> **Para la IA que construye:** lee primero [especificacion.md](especificacion.md) (el alcance y las
+> decisiones). Este plan se ejecuta de una sola pasada, fase por fase, de arriba a abajo. Marca cada
+> casilla al terminarla (`- [x]`), **y solo si lo que nombra existe y corre**: lo que queda a medias va a
+> «Qué se decidió en el camino». **No te detengas a preguntar:** si algo no está decidido, usa
+> «Decisiones por defecto» o la opción más simple, y anótalo abajo. **«Todo al día» de `AGENTS.md` vale
+> en cada fase**, y cada fase cierra con `bash scripts/revisar-pasos.sh` en 0. Solo te detienes en las
+> paradas ✋. Desde la fase 2, cada fase va en su rama y cierra con su PR (`AGENTS.md`, «Ramas, commits y
+> PRs»). Todo corre en la Mac de Johel. Tiempo estimado: 4 a 5 horas.
+
+## Cómo cubre las specs
+
+| Fase | Specs |
+|---|---|
+| 1 — Preparar | — |
+| 2 — Diseño, una ronda en la terminal | — |
+| 3 — El dominio | A, B, C |
+| 4 — La pantalla | A, B, C |
+| 5 — Cerrar | D |
+| 6 — El MCP | E |
+| 7 — Probarlo de verdad | todas |
+
+---
+
+## Fase 1 — Preparar
+
+- [x] Rust con `rustup` si `cargo --version` falla (`curl --proto '=https' --tlsv1.2 -sSf
+      https://sh.rustup.rs | sh -s -- -y`), y `cargo init --name monitoring` (la carpeta ya tiene archivos; no pisa nada).
+- [x] Dependencias con su versión fija: `ratatui`, `crossterm`, `sysinfo`, `ratatui-image`, `image`,
+      `rmcp` (con `server` y `transport-io`), `tokio`, `serde`, `toml`, `anyhow`. Revisa en docs.rs la
+      última versión de cada una antes de fijarla.
+- [x] El piso de código (`AGENTS.md`, «El código»), en Rust:
+      - el árbol de la especificación («Stack»), con `scripts/check-tree.sh` adaptado a `src/` de Rust
+        y al tope de 300 líneas por archivo;
+      - `clippy.toml` con `too-many-lines-threshold = 100`, y `cargo clippy --all-targets -- -D warnings`;
+      - `rustfmt.toml` vacío y `cargo fmt --check`;
+      - `scripts/check-styles.sh`: ningún `Color::Rgb`, `Color::` con nombre ni hex fuera de
+        `src/theme.rs`;
+      - `jscpd` (con `.jscpd.json` apuntando a `src/`) para lo repetido y `cargo machete` para
+        dependencias muertas;
+      - `secretlint` sin `package.json` (`.secretlintrc.json` con
+        `@secretlint/secretlint-rule-preset-recommend` y `npx --yes -p secretlint -p
+        @secretlint/secretlint-rule-preset-recommend secretlint "**/*"`), para que ningún secreto llegue
+        al repo;
+      - `scripts/check.sh` que corre todo eso más `cargo test`, y `.agents/hooks/project.conf` con
+        `VERIFY_CMD="bash scripts/check.sh"` para que `.githooks/pre-commit` lo corra antes de cada
+        commit (y `git config core.hooksPath .githooks`).
+- [x] Comprobar: `cargo run` abre una pantalla vacía que sale con `q`, y `bash scripts/check.sh` en verde.
+- [ ] ✋ Git, con el sí de Johel: el primer commit en `main` (`chore: set up the project`), la licencia
+      MIT con su nombre y el repo **público** (`gh repo create monitoring --public --source . --push`).
+      Con el mismo sí, solo merge con «squash» (`gh api -X PATCH repos/<dueño>/monitoring -F
+      allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false -f
+      squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY`).
+
+## Fase 2 — Diseño, una ronda en la terminal
+
+Sin HTML: la ronda es la propia app con datos de ejemplo. Johel pidió poca ceremonia: **una sola
+ronda**, y el pulido va dentro de la fase 4.
+
+- [ ] Antes de dibujar, mira cómo resuelve bottom (`btm`, `brew install bottom`) las gráficas y las
+      tablas: es referencia, no dependencia.
+- [ ] `monitoring --demo`: datos inventados pero creíbles (Chrome 3,2 GB con 40 procesos, Slack, Warp,
+      Claude, `mds_stores` alto, presión amarilla) y los íconos reales de esas apps si están instaladas.
+- [ ] Tres layouts con la paleta de `especificacion.md` («Diseño»), cambiables con las teclas `1`, `2`
+      y `3`. Cada uno resuelve distinto dónde va el semáforo, la lista y la explicación (por ejemplo:
+      semáforo grande arriba y lista abajo; lista a la izquierda y explicación fija a la derecha; tarjetas
+      grandes de las 5 que más pesan y el resto en lista). Las barras crecen suave al refrescar.
+- [ ] Mensaje a Johel: por layout, qué apuesta y su riesgo en una línea, y tu voto.
+- [ ] ✋ **Johel elige** (o mezcla). Se anota en «Qué se decidió en el camino».
+
+## Fase 3 — El dominio (specs A, B, C)
+
+Todo en `src/domain/`, puro: recibe una lista de procesos (pid, nombre, ruta, RAM, CPU) y devuelve
+datos. Tests al lado con procesos inventados.
+
+- [ ] Agrupar por app: el `.app` más externo de la ruta; «Sistema» y «Terminal y desarrollo» para el
+      resto. Test: 40 procesos con rutas dentro de `Google Chrome.app` dan una fila con la suma — spec B.
+- [ ] El semáforo: presión de memoria → color y frase; la regla de la CPU sobre 85 % por 10 s; la
+      culpable. Tests con los ejemplos de la spec A — spec A.
+- [ ] Las explicaciones: el diccionario de unos 30 procesos de macOS, la frase para apps con `.app` y
+      para lo desconocido. Test: `mds_stores` da su frase; un nombre inventado da «No lo conozco» —
+      spec C.
+- [ ] Qué está protegido (la lista de la spec D) — lo usan las fases 5 y 6.
+- [ ] Comprobar: `cargo test` pasa y `bash scripts/check.sh` en verde.
+
+## Fase 4 — La pantalla (specs A, B, C)
+
+- [ ] `src/system/`: leer procesos con `sysinfo` cada 2 s, la presión con `sysctl`, y los íconos
+      (`Info.plist` → `.icns` → `sips` a PNG en `~/Library/Caches/monitoring/icons/`, una sola vez),
+      dibujados con `ratatui-image` (su `Picker` elige el protocolo de la terminal).
+- [ ] La TUI en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos, ordenar
+      con `m` y `p`, Enter para abrir una app, el panel de explicación, `?` con las teclas.
+- [ ] Pulido: las barras animadas, el degradado violeta → magenta, que se lea en una terminal de 100 ×
+      30 y que no parpadee al refrescar. Que monitoring mismo gaste poco: menos de 1 % de CPU en reposo.
+- [ ] Comprobar contra «Está listo cuando» 1, 2 y 3 en Warp, y `bash scripts/check.sh` en verde.
+- [ ] ✋ PR, con el sí de Johel.
+
+## Fase 5 — Cerrar (spec D)
+
+- [ ] `c` cierra amable (`osascript … to quit` con el bundle id; `SIGTERM` sin `.app`), `F` fuerza con
+      confirmación, los protegidos dicen por qué no.
+- [ ] Comprobar: abrir TextEdit, cerrarlo con `c`; intentar con Finder y ver el aviso; `check` en verde.
+- [ ] ✋ PR, con el sí de Johel.
+
+## Fase 6 — El MCP (spec E)
+
+- [ ] `monitoring mcp` con `rmcp` por stdio y las cuatro herramientas, usando el mismo dominio que la
+      TUI. Descripciones de cada herramienta en español, cortas, que le digan al agente qué devuelve.
+- [ ] `~/.config/monitoring/config.toml` (se crea con `permiso = "mirar"` si no existe, con las otras dos opciones comentadas y explicadas en una línea) y
+      `acciones.log`; la línea al pie de la TUI con la última acción.
+- [ ] `.mcp.json` (Claude Code) y `.codex/config.toml` (Codex) en el repo, apuntando a
+      `~/.cargo/bin/monitoring mcp`. En el README, cómo sumarlo a otro proyecto. Nunca en el global.
+- [ ] Comprobar con **MCP Inspector** (`npx @modelcontextprotocol/inspector ~/.cargo/bin/monitoring
+      mcp`): las cuatro responden; con `permiso = "mirar"` `cerrar_app` se niega; con `cerrar-apps`
+      cierra TextEdit y se niega con Finder; con `forzar`, igual con Finder. Al terminar, de vuelta a `mirar`. `check` en verde.
+- [ ] ✋ PR, con el sí de Johel.
+
+## Fase 7 — Probarlo de verdad (todas las specs)
+
+- [ ] `cargo install --path .` y `monitoring` abre desde cualquier carpeta.
+- [ ] El README al día (`AGENTS.md`, «El README»): qué hace, cómo instalarlo, cómo conectarlo a Claude
+      Code y Codex, el permiso. Captura en `.github/captura.png` tomada con `--demo` (nada real de la Mac).
+- [ ] ✋ Johel lo usa un día normal y recorre «Está listo cuando» del 1 al 6, con Claude Code y con
+      Codex.
+- [ ] ✋ PR, con el `check` en verde y el sí de Johel.
+
+---
+
+## Decisiones por defecto
+
+| Si pasa esto | Haz esto |
+|---|---|
+| Warp no muestra los íconos como imagen | `ratatui-image` en medios bloques (`Picker::halfblocks()`); anotarlo |
+| Una app no tiene `.icns` o `sips` falla | el ícono de texto de su grupo |
+| `sysctl` de la presión no responde | calcular la presión con RAM libre + swap, y decirlo en la franja («aproximado») |
+| La terminal es más chica que 100 × 30 | esconder la barra y la columna de procesos; nunca cortar el nombre de la app |
+| Un proceso no deja leer su ruta (permisos) | va a «Sistema» |
+| La versión de una librería cambió su API | la que diga docs.rs hoy; anotar cuál quedó |
+| Falta un texto | corto, en español, tuteando |
+| Algo no cabe en el tiempo | recortar la spec C a 15 procesos antes que tocar las demás |
+
+## Qué se decidió en el camino
+
+_Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una línea._
+
+- Fase 1 — versiones fijadas (docs.rs, 2026-12-07): Rust 1.100.1, ratatui 0.30.2, crossterm 0.29.0, sysinfo 0.40.5, ratatui-image 12.0.0, image 0.25.10, rmcp 3.12.1, tokio 1.54.1, serde 1.0.229, toml 1.2.3, anyhow 1.0.105.
+- Fase 1 — `ratatui-image` sin sus features por defecto (solo `crossterm`): la de por defecto pide `libchafa` por `pkg-config`, que esta Mac no tiene; los medios bloques propios bastan. `image` solo con `png`.
+- Fase 1 — las dependencias que todavía nadie llama van en `[package.metadata.cargo-machete] ignored` y `[lints.cargo] unused_dependencies = "allow"` en `Cargo.toml`; cada fase saca de ahí las suyas al usarlas, y la fase 6 borra las dos listas.
+- Fase 1 — secretlint 14 ya trae `preset-recommend` adentro (el paquete aparte salió obsoleto): `check.sh` corre solo `secretlint@14.1.0`, el `.secretlintrc.json` sigue nombrando la regla, e ignora lo que ignora `.gitignore`.
+- Fase 1 — las reglas 4 y 7 de «El código» en `[lints.clippy]` de `Cargo.toml` (`too_many_lines`, `unwrap_used`, `expect_used`, `dbg_macro`, `print_stdout`, `print_stderr`, `todo`), permitidas solo en tests por `clippy.toml`.
