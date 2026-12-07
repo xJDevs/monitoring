@@ -26,7 +26,7 @@ use crate::{
         protection::{Guard, why_protected},
         snapshot::Snapshot,
     },
-    system::live_feed::REFRESH_INTERVAL,
+    system::live_feed::FRONT_INTERVAL,
 };
 
 const NOTICE_DURATION: Duration = Duration::from_secs(4);
@@ -103,8 +103,8 @@ impl MonitoringApp {
         }
     }
 
-    fn refresh(&mut self) {
-        if let Some(snapshot) = self.source.poll() {
+    fn refresh(&mut self, is_in_front: bool) {
+        if let Some(snapshot) = self.source.poll(is_in_front) {
             self.snapshot = snapshot;
             sort_apps(&mut self.snapshot.apps, self.sort);
         }
@@ -200,7 +200,8 @@ impl MonitoringApp {
 
 impl eframe::App for MonitoringApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        self.refresh();
+        let is_in_front = ui.input(|input| input.viewport().focused.unwrap_or(true));
+        self.refresh(is_in_front);
         if self
             .notice
             .as_ref()
@@ -233,7 +234,12 @@ impl eframe::App for MonitoringApp {
         if let Some(screenshot) = &mut self.screenshot {
             screenshot.step(ui.ctx());
         }
-        ui.ctx()
-            .request_repaint_after(REFRESH_INTERVAL.min(NOTICE_DURATION));
+        // The live window is woken by each reading; the demo and a notice need their own wake-up.
+        if self.source.is_demo() {
+            ui.ctx().request_repaint_after(FRONT_INTERVAL);
+        }
+        if self.notice.is_some() {
+            ui.ctx().request_repaint_after(NOTICE_DURATION);
+        }
     }
 }

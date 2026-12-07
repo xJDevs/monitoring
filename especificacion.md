@@ -58,7 +58,9 @@ Orbit.
 ### Spec B — Las apps, agrupadas y con ícono
 
 - **Qué hace:** la lista principal, una fila por app: ícono, nombre, RAM, CPU, una barra de RAM y cuántos
-  procesos suma. Ordenada por RAM (tecla `m`) o por CPU (tecla `p`). Se refresca cada 2 segundos.
+  procesos suma. Ordenada por RAM (tecla `m`) o por CPU (tecla `p`). Se refresca según si la miras:
+  cada 2 segundos con la ventana al frente, cada 5 detrás de otra app, y nada mientras está oculta
+  (minimizada o tapada entera); al volver a verse, lee en seguida.
 - **Reglas:**
   - Un proceso pertenece a la app cuyo `.app` contiene su ejecutable (la ruta tiene
     `/Applications/Google Chrome.app/…`); los helpers dentro de `Frameworks/` y `Helpers/` del mismo

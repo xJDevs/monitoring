@@ -99,7 +99,7 @@ datos. Tests al lado con procesos inventados.
 
 ## Fase 4 — La pantalla (specs A, B, C)
 
-- [x] `src/system/`: leer procesos con `sysinfo` cada 2 s, la presión con `sysctl`, y los íconos
+- [x] `src/system/`: leer procesos con `sysinfo` (cada 2 s al frente, 5 s detrás, nada oculta), la presión con `sysctl`, y los íconos
       (`Info.plist` → `.icns` → `sips` a PNG en `~/Library/Caches/monitoring/icons/`, una sola vez),
       cargados como textura de `egui`.
 - [x] La ventana en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos,
@@ -197,3 +197,5 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 4 — si `sysctl` falla, la presión cuenta como normal (verde) en vez de cerrar la ventana.
 - Fase 4 — monitoring gastaba ~80 % de procesador: las barras se animaban con cada lectura y egui pide cuadros sin tope cuando la ventana está tapada. Ahora los cambios menores a 3 % del ancho saltan sin animar, la animación es propia con tope de 60 cuadros por segundo, las filas que no se ven no se dibujan, y la ruta, la carpeta y los argumentos se leen una sola vez por proceso (pedirlos otra vez para los ~900 procesos que macOS no deja leer era lo más caro). En reposo queda en ~1,6 % de un núcleo (como lo cuenta el Monitor de Actividad), 0,1 % de la Mac entera: arriba del 1 % de un núcleo que pedía el plan; bajarlo más pediría leer menos seguido que cada 2 s.
 - Fase 4 — en esta Mac, la primera lectura real mostró 24 Chrome de Puppeteer sin dueño (4,1 GB) en «Sin dueño · una sesión de Claude Code»: el caso para el que se hizo la spec B.
+- Fase 4 — Johel: «la idea de hacerlo en Rust es que sea liviano». La lectura va al ritmo de la ventana (spec B): 2 s al frente, 5 s detrás de otra app (como el Monitor de Actividad), y nada oculta. Cómo sabe que está oculta: macOS no le pide cuadros a una ventana oculta, así que si la ventana no dibujó la última lectura, el hilo espera a que vuelva a dibujar. Medido: ~2 % al frente, 0,9 % detrás. Oculta no se pudo medir desde la terminal (macOS no deja minimizarla sin permiso de accesibilidad).
+- Fase 4 — de los ~29 ms de cada lectura, 26 son de `sysinfo` (varias llamadas por cada uno de los ~1300 procesos). Preguntarle directo a macOS con `proc_pid_rusage` tarda ~2 ms y da la «memoria» del Monitor de Actividad; queda para que Johel lo decida.
