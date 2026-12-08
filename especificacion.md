@@ -195,6 +195,7 @@ src/ui/            la ventana, un archivo por panel
 src/mcp/           las cuatro herramientas
 src/config/        config.toml y el registro de acciones
 src/theme.rs       los colores; el único archivo con un color
+assets/            el ícono de la app, del que sale el de Monitoring.app y el del Dock
 ```
 
 ## Datos y secretos

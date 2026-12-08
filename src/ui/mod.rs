@@ -1,6 +1,7 @@
 //! The window, one file per panel.
 
 pub mod app;
+mod app_icon;
 mod app_list;
 mod bar;
 mod closing;

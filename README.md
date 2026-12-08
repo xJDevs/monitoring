@@ -85,6 +85,7 @@ src/ui/         the window, one file per panel
 src/mcp/        the four MCP tools
 src/config/     config.toml and the action log
 src/theme.rs    every color
+assets/         the app icon
 ```
 
 ## Who made it

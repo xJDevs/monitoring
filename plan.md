@@ -139,6 +139,10 @@ datos. Tests al lado con procesos inventados.
 - [x] El README al día (`AGENTS.md`, «El README»): qué hace, cómo instalarlo, cómo conectarlo a Claude
       Code y Codex, el permiso. Captura de la ventana en `.github/captura.png` tomada con
       `monitoring --demo --screenshot .github/captura.png` (nada real de la Mac).
+- [x] El ícono de la app (lo pidió Johel): 6 direcciones generadas con Codex, Johel eligió «Pulso» y,
+      de sus variaciones, «A · Limpio». Vive en `assets/app-icon.png` (1024 px); `scripts/bundle.sh`
+      arma con él el `.icns` de `Monitoring.app` y la ventana lo usa en el Dock. El retoque fino, en
+      una app de ArtCraft, reemplaza ese archivo.
 - [ ] ✋ Johel lo usa un día normal y recorre «Está listo cuando» del 1 al 6, con Claude Code y con
       Codex.
 - [ ] ✋ PR, con el `check` en verde y el sí de Johel.
@@ -223,3 +227,6 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 6 — comprobado en esta Mac con un cliente mínimo por stdio y con MCP Inspector (`--cli`): las cuatro responden; con `mirar` `cerrar_app` se niega y el archivo se crea solo; con `cerrar-apps` cerró TextEdit, se negó con Finder y con forzar; con `forzar` forzó TextEdit y se negó con Finder y WindowServer. Volvió a `mirar` y se borró el `acciones.log` de la prueba.
 - Fase 7 — `scripts/bundle.sh` compila en release y arma `Monitoring.app` (el binario y un `Info.plist` con el bundle id `io.github.xjdevs.monitoring`) en `/Applications`, o en la carpeta que se le pase; la registra para que Spotlight la encuentre al instante. Sin ícono propio: el plan pedía solo el `Info.plist` y el binario.
 - Fase 7 — comprobado en esta Mac: `monitoring` corre desde otra carpeta; `Monitoring.app` abre, Spotlight la encuentra y se cierra con Cmd+Q. La captura del README sale de `monitoring --demo --screenshot .github/captura.png`: solo datos inventados.
+- Fase 7 — el ícono: Codex (`codex exec` con `gpt-6.1-terra`, porque el modelo de la config de Johel no está en su cuenta) generó 6 direcciones con la paleta de Orbit; Johel eligió «Pulso» y, de 4 variaciones, «A · Limpio» (el pulso sobre una cuadrícula de osciloscopio, para que se lea como instrumento y no como app de salud). Se llevó a la cuadrícula de macOS (la loseta de 824 px dentro de 1024, con su sombra) usando el contorno que ya traía: una máscara de superelipse dejaba bordes negros en las esquinas.
+- Fase 7 — `assets/` entra al árbol (`AGENTS.md`, la spec, el README y `check-tree.sh`) solo para el ícono. `bundle.sh` saca de él los 10 tamaños del `.icns` con `sips` e `iconutil`; la ventana lo trae dentro del binario (`include_bytes!`) para el Dock cuando se abre desde una terminal.
+- Fase 7 — EffectCraft es de motion graphics y no abre una imagen suelta; para retocar un ícono fijo se usa PhotoCraft, de la misma familia ArtCraft.
