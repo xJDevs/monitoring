@@ -28,8 +28,24 @@ monitoring mcp           # the MCP server, over stdio
 
 ## Connect it to an agent
 
-This repo ships `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex). To use it in another
-project, copy the `monitoring` entry from those files into that project's own config.
+This repo ships `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex), both pointing at
+`~/.cargo/bin/monitoring mcp`. To use it in another project, add the same entry to that project's
+own files — never to an agent's global config:
+
+```json
+{ "mcpServers": { "monitoring": { "command": "${HOME}/.cargo/bin/monitoring", "args": ["mcp"] } } }
+```
+
+```toml
+# .codex/config.toml
+[mcp_servers.monitoring]
+command = "sh"
+args = ["-c", "exec \"$HOME/.cargo/bin/monitoring\" mcp"]
+```
+
+It has four tools: `resumen` (the status light and the 10 heaviest apps), `apps` (every app, grouped),
+`explicar` (what an app or process is and whether it can be closed) and `cerrar_app` (closes it, if
+the permission allows). Claude Code and Codex also ask you before each call.
 
 The permission lives in `~/.config/monitoring/config.toml`:
 

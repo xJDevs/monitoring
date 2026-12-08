@@ -12,6 +12,7 @@ pub mod grouping;
 #[cfg(test)]
 mod grouping_tests;
 pub mod known_processes;
+pub mod lookup;
 pub mod protection;
 pub mod snapshot;
 pub mod status_light;

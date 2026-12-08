@@ -22,11 +22,12 @@ use super::{
     view::{self, Overlay},
 };
 use crate::{
+    config::action_log,
     domain::{
         app_group::{SortKey, sort_apps},
         snapshot::Snapshot,
     },
-    system::live_feed::FRONT_INTERVAL,
+    system::{clock::now_unix_seconds, live_feed::FRONT_INTERVAL},
 };
 
 const NOTICE_DURATION: Duration = Duration::from_secs(4);
@@ -111,6 +112,10 @@ impl MonitoringApp {
         if let Some(snapshot) = self.source.poll(is_in_front) {
             self.snapshot = snapshot;
             sort_apps(&mut self.snapshot.apps, self.sort);
+            if !self.source.is_demo() {
+                self.last_action =
+                    action_log::last_action().map(|action| action.describe(now_unix_seconds()));
+            }
         }
     }
 

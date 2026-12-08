@@ -16,6 +16,26 @@ impl Agent {
         }
     }
 
+    /// The agent calling the MCP server, from the name its client gives: `claude-code`, `codex-…`.
+    pub fn from_client_name(name: &str) -> Option<Self> {
+        let name = name.to_lowercase();
+        if name.contains("claude") {
+            Some(Self::ClaudeCode)
+        } else if name.contains("codex") {
+            Some(Self::Codex)
+        } else {
+            None
+        }
+    }
+
+    /// How it is named in a sentence: «Claude cerró Slack».
+    pub fn short_label(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "Claude",
+            Self::Codex => "Codex",
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::ClaudeCode => "Claude Code",
@@ -45,5 +65,18 @@ mod tests {
         );
         assert_eq!(Agent::from_process_name("codex"), Some(Agent::Codex));
         assert_eq!(Agent::from_process_name("Claude"), None);
+    }
+
+    #[test]
+    fn knows_the_agents_by_client_name() {
+        assert_eq!(
+            Agent::from_client_name("claude-code"),
+            Some(Agent::ClaudeCode)
+        );
+        assert_eq!(
+            Agent::from_client_name("codex-mcp-client"),
+            Some(Agent::Codex)
+        );
+        assert_eq!(Agent::from_client_name("inspector"), None);
     }
 }

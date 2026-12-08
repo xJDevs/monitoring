@@ -3,7 +3,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::app_group::{AppGroup, AppKind};
+use super::app_group::{AppGroup, AppKind, ProcessSample};
+
+/// The window and the MCP server are each other's monitoring: neither closes the other.
+const MONITORING_NAME: &str = "monitoring";
 
 /// The processes macOS needs even when they show up outside «Sistema».
 const ALWAYS_PROTECTED: [&str; 4] = ["Finder", "Dock", "WindowServer", "loginwindow"];
@@ -53,6 +56,15 @@ impl Guard {
             caller_session_pid: None,
         }
     }
+
+    /// The guard of the MCP server: the same, plus the agent session that launched it (its parent),
+    /// with everything that session launched.
+    pub fn for_agent(apps: &[AppGroup], monitoring_pid: u32, caller_pid: u32) -> Self {
+        Self {
+            caller_session_pid: Some(caller_pid),
+            ..Self::for_window(apps, monitoring_pid)
+        }
+    }
 }
 
 /// `None` when the row can be closed; otherwise why not, to show after «No se puede: ».
@@ -76,7 +88,8 @@ pub fn why_protected(app: &AppGroup, guard: &Guard) -> Option<String> {
             process.name
         ));
     }
-    if has(Some(guard.monitoring_pid)) {
+    let is_monitoring = |process: &ProcessSample| process.name == MONITORING_NAME;
+    if has(Some(guard.monitoring_pid)) || app.processes.iter().any(is_monitoring) {
         return Some("ahí corre monitoring.".to_string());
     }
     if has(guard.terminal_pid) {
@@ -172,6 +185,18 @@ mod tests {
         );
         assert!(why_protected(find(&rows, "Warp"), &guard()).is_some());
         assert!(why_protected(find(&rows, "Claude Code · huerto"), &guard()).is_some());
+    }
+
+    #[test]
+    fn the_mcp_server_keeps_its_session_and_the_window() {
+        let rows = rows();
+        let guard = Guard::for_agent(&rows, 4242, 95);
+        assert_eq!(guard.caller_session_pid, Some(95));
+        assert!(why_protected(find(&rows, "Claude Code · huerto"), &guard).is_some());
+        assert_eq!(
+            why_protected(find(&rows, "monitoring"), &guard).as_deref(),
+            Some("ahí corre monitoring.")
+        );
     }
 
     #[test]
