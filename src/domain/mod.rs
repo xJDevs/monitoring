@@ -1,4 +1,4 @@
-//! The rules of monitoring, apart from everything else: data in, data out. No `sysinfo`, no
+//! The rules of monitoring, apart from everything else: data in, data out. No `libc`, no
 //! `egui`, no `rmcp`, no file system. The window and the MCP server call the same code.
 
 pub mod agent;

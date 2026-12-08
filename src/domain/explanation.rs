@@ -19,8 +19,35 @@ const OPENED_BY_YOU: &str = "App que abriste tú.";
 const LIKE_CMD_Q: &str = "Cerrarla es como Cmd+Q: si hay algo sin guardar, te pregunta.";
 const LEFT_RUNNING: &str = "Quedó abierto: quien lo lanzó ya terminó y nadie lo está usando.";
 const LOSES_NOTHING: &str = "Cerrarlo no pierde nada.";
+const RUNS_AS_ADMINISTRATOR: &str =
+    "Corre como administrador: macOS no deja medirlo ni cerrarlo desde aquí.";
 
 pub fn explain_app(app: &AppGroup) -> Explanation {
+    let explanation = explain_app_kind(app);
+    if app.is_measured() || app.kind == AppKind::System {
+        return explanation;
+    }
+    as_administrator(explanation)
+}
+
+pub fn explain_process(process: &ProcessSample, kind: &AppKind) -> Explanation {
+    let explanation = explain_process_kind(process, kind);
+    if process.is_measured || *kind == AppKind::System {
+        return explanation;
+    }
+    as_administrator(explanation)
+}
+
+/// What it is stays; what can be done about it does not.
+fn as_administrator(explanation: Explanation) -> Explanation {
+    Explanation {
+        can_close: Some(false),
+        if_closed: Some(RUNS_AS_ADMINISTRATOR.to_string()),
+        ..explanation
+    }
+}
+
+fn explain_app_kind(app: &AppGroup) -> Explanation {
     match &app.kind {
         AppKind::Bundle { .. } => closable(OPENED_BY_YOU.to_string(), LIKE_CMD_Q.to_string()),
         AppKind::Project { agent, project, .. } => closable(
@@ -40,7 +67,7 @@ pub fn explain_app(app: &AppGroup) -> Explanation {
     }
 }
 
-pub fn explain_process(process: &ProcessSample, kind: &AppKind) -> Explanation {
+fn explain_process_kind(process: &ProcessSample, kind: &AppKind) -> Explanation {
     if let Some(known) = find_known_process(&process.name) {
         return Explanation {
             what_it_is: known.what_it_is.to_string(),
@@ -106,8 +133,29 @@ mod tests {
     use super::*;
     use crate::domain::{
         grouping::group_processes,
-        test_processes::{find, in_folder, process},
+        test_processes::{find, in_folder, process, unmeasured},
     };
+
+    #[test]
+    fn what_runs_as_administrator_is_never_offered_to_close() {
+        let agent = unmeasured(process(
+            70,
+            1,
+            "vigia-agent",
+            "/Library/Vigia/vigia-agent.app/Contents/MacOS/vigia-agent",
+        ));
+        let groups = group_processes(vec![agent.clone()]);
+        let app = find(&groups, "vigia-agent");
+        assert!(!app.is_measured());
+        for explanation in [explain_app(app), explain_process(&agent, &app.kind)] {
+            assert_eq!(explanation.can_close, Some(false));
+            let if_closed = explanation.if_closed.unwrap_or_default();
+            assert!(
+                if_closed.starts_with("Corre como administrador"),
+                "{if_closed}"
+            );
+        }
+    }
 
     #[test]
     fn mds_stores_says_what_it_is_and_not_to_close_it() {
@@ -139,7 +187,12 @@ mod tests {
         let app = AppGroup {
             name: "Slack".to_string(),
             kind,
-            processes: Vec::new(),
+            processes: vec![process(
+                92,
+                1,
+                "Slack",
+                "/Applications/Slack.app/Contents/MacOS/Slack",
+            )],
         };
         let explanation = explain_app(&app);
         assert_eq!(explanation.what_it_is, "App que abriste tú.");

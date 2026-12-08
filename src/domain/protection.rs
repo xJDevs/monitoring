@@ -21,6 +21,9 @@ pub fn why_protected(app: &AppGroup, guard: &Guard) -> Option<String> {
     if app.kind == AppKind::System {
         return Some("es parte de macOS y la Mac lo necesita para funcionar.".to_string());
     }
+    if !app.is_measured() {
+        return Some("corre como administrador y macOS no deja cerrarlo desde aquí.".to_string());
+    }
     let has = |pid: Option<u32>| {
         pid.is_some_and(|pid| app.processes.iter().any(|process| process.pid == pid))
     };
@@ -51,7 +54,7 @@ mod tests {
     use super::*;
     use crate::domain::{
         grouping::group_processes,
-        test_processes::{find, in_folder, process},
+        test_processes::{find, in_folder, process, unmeasured},
     };
 
     fn rows() -> Vec<AppGroup> {
@@ -84,6 +87,7 @@ mod tests {
                 process(96, 1, "claude", "/opt/homebrew/bin/claude"),
                 "/Users/ana/code/faro",
             ),
+            unmeasured(process(97, 1, "vigia-agent", "/Library/Vigia/vigia-agent")),
         ])
     }
 
@@ -104,6 +108,13 @@ mod tests {
             finder.as_deref(),
             Some("Finder lo necesita macOS para funcionar.")
         );
+    }
+
+    #[test]
+    fn what_runs_as_administrator_is_not_closed() {
+        let rows = rows();
+        let why = why_protected(find(&rows, "vigia-agent"), &guard()).unwrap_or_default();
+        assert!(why.starts_with("corre como administrador"), "{why}");
     }
 
     #[test]

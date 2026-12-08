@@ -104,6 +104,7 @@ impl DemoMac {
             path: path.to_string(),
             working_directory: folder.map(str::to_string),
             is_automated_browser: false,
+            is_measured: true,
             memory_bytes: (memory_mib as f32 * MIB as f32 * wobble_memory) as u64,
             cpu_percent: (cpu_percent * wobble_cpu).max(0.0),
         });

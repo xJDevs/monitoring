@@ -48,6 +48,8 @@ impl ScreenshotJob {
                 }
             });
         }
+        // A covered or minimized window gets no frames from macOS, and the capture would never come.
+        ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
         ctx.request_repaint_after(POLL_INTERVAL);
     }
 }

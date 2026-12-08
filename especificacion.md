@@ -147,7 +147,7 @@ Del barrido de su Knowledge Base del 2026-11-28 (419 fichas) y lo de afuera, mar
 | Rust | Herramienta (KB) | el lenguaje | Fase 1, al instalarlo | https://rust-lang.org/ |
 | MCP Inspector | Herramienta (KB) | probar las cuatro herramientas y el permiso antes de conectarlo | Fase 6, al comprobar | https://github.com/modelcontextprotocol/inspector |
 | eframe | Librería (no fichado) | la ventana de la app, con `egui`: paneles, barras, los íconos como imagen | Fase 2, al rehacer la demo en una ventana | https://docs.rs/crate/eframe/latest |
-| sysinfo | Librería (no fichado) | procesos, RAM, CPU, swap | Fase 4, al leer la Mac | https://docs.rs/crate/sysinfo/latest |
+| libc | Librería (no fichado) | preguntarle directo a macOS: cada proceso (`libproc`), la memoria en uso, el swap, el procesador y la presión (`sysctl`, `host_statistics64`); la memoria de cada proceso es la del Monitor de Actividad | Fase 4, al leer la Mac | https://docs.rs/crate/libc/latest |
 | rmcp | Librería (no fichado) | el servidor MCP, SDK oficial | Fase 6, al armar el servidor | https://docs.rs/crate/rmcp/latest |
 | bottom | Referencia (no fichado) | ver cómo resuelve gráficas y tablas (`btm`); no es dependencia | Fase 2, antes de los layouts | https://github.com/ClementTsang/bottom |
 
@@ -179,7 +179,7 @@ dice qué hacer. La ventana abre a 1100 × 720 y se lee bien desde 900 × 600.
 ## Stack
 
 Rust estable (instalado con `rustup` en esta Mac), `eframe` (`egui`) para la ventana, `image` para los
-íconos, `sysinfo`, `rmcp` por stdio, `serde` y `toml` para la configuración. Un solo binario:
+íconos, `libc` para preguntarle directo a macOS, `rmcp` por stdio, `serde` y `toml` para la configuración. Un solo binario:
 `monitoring` abre la ventana, `monitoring --demo` la abre con datos inventados y `monitoring mcp` es el
 servidor. Se instala con `cargo install --path .` (queda en `~/.cargo/bin/`, de donde lo llaman los
 agentes) y `scripts/bundle.sh` arma `Monitoring.app` en `/Applications` para abrirla desde Spotlight o el
@@ -190,7 +190,7 @@ Dock. Repo público en GitHub, licencia MIT.
 ```text
 src/main.rs        decide: la ventana, `--demo` o `mcp`
 src/domain/        agrupar por app, el semáforo, las explicaciones, qué está protegido; puro y con tests
-src/system/        lo que habla con macOS: sysinfo, sysctl, íconos, cerrar apps
+src/system/        lo que habla con macOS: libproc, sysctl, íconos, cerrar apps
 src/ui/            la ventana, un archivo por panel
 src/mcp/           las cuatro herramientas
 src/config/        config.toml y el registro de acciones

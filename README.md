@@ -47,7 +47,7 @@ the screen.
 - Rust
 - `eframe` (`egui`): the window
 - `image`: the app icons, from each app's own `.icns`
-- `sysinfo` and `sysctl`: processes, memory, CPU and memory pressure
+- `libc`: asks macOS directly for each process (the same memory the Activity Monitor shows), memory in use, swap, CPU and memory pressure
 - `rmcp`: the official MCP SDK, over stdio
 
 ## How it is organized
