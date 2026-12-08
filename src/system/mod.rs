@@ -1,5 +1,7 @@
 //! What talks to macOS.
 
+pub mod app_closer;
+pub mod bundle_info;
 pub mod host_stats;
 pub mod icon_cache;
 pub mod libproc;

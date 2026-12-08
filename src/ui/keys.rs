@@ -2,10 +2,10 @@
 
 use eframe::egui::{Context, Event, Key};
 
-use super::ui_action::UiAction;
+use super::{ui_action::UiAction, view::Overlay};
 use crate::domain::app_group::SortKey;
 
-pub fn read_keys(ctx: &Context, is_help_open: bool) -> Vec<UiAction> {
+pub fn read_keys(ctx: &Context, overlay: Overlay) -> Vec<UiAction> {
     ctx.input(|input| {
         let typed = |character: &str| {
             input
@@ -14,11 +14,22 @@ pub fn read_keys(ctx: &Context, is_help_open: bool) -> Vec<UiAction> {
                 .any(|event| matches!(event, Event::Text(text) if text == character))
         };
         let mut actions = Vec::new();
-        if is_help_open {
-            if input.key_pressed(Key::Escape) || typed("?") {
-                actions.push(UiAction::CloseHelp);
+        match overlay {
+            Overlay::Help => {
+                if input.key_pressed(Key::Escape) || typed("?") {
+                    actions.push(UiAction::CloseHelp);
+                }
+                return actions;
             }
-            return actions;
+            Overlay::ForceQuestion(_) => {
+                if typed("s") {
+                    actions.push(UiAction::ConfirmForce);
+                } else if input.key_pressed(Key::Escape) || typed("n") {
+                    actions.push(UiAction::CancelForce);
+                }
+                return actions;
+            }
+            Overlay::None => {}
         }
         let pressed_keys = [
             (Key::ArrowDown, UiAction::MoveSelection(1)),

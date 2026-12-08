@@ -17,4 +17,7 @@ pub enum UiAction {
     CloseSelected {
         is_forced: bool,
     },
+    /// `s` in the force question: yes, force it.
+    ConfirmForce,
+    CancelForce,
 }

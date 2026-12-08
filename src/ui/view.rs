@@ -4,9 +4,11 @@
 use eframe::egui::{CentralPanel, Panel, ScrollArea, Ui};
 
 use super::{
-    app_list, detail_panel,
+    app_list,
+    closing::ForceQuestion,
+    detail_panel,
     footer::{self, FooterState},
-    help_window,
+    force_dialog, help_window,
     screen::Screen,
     status_card,
     style::{self, GAP},
@@ -14,7 +16,15 @@ use super::{
 
 const SIDEBAR_WIDTH: f32 = 360.0;
 
-pub fn draw(ui: &mut Ui, screen: &mut Screen, footer_state: &FooterState, is_help_open: bool) {
+/// What sits over the list, if anything; it also takes the keys.
+#[derive(Debug, Clone, Copy)]
+pub enum Overlay<'a> {
+    None,
+    Help,
+    ForceQuestion(&'a ForceQuestion),
+}
+
+pub fn draw(ui: &mut Ui, screen: &mut Screen, footer_state: &FooterState, overlay: Overlay) {
     Panel::bottom("footer")
         .frame(style::page_frame())
         .show_separator_line(false)
@@ -34,7 +44,11 @@ pub fn draw(ui: &mut Ui, screen: &mut Screen, footer_state: &FooterState, is_hel
     CentralPanel::default()
         .frame(style::page_frame())
         .show(ui, |ui| app_list::draw(ui, screen));
-    if is_help_open {
-        help_window::draw(ui.ctx(), &mut screen.actions);
+    match overlay {
+        Overlay::None => {}
+        Overlay::Help => help_window::draw(ui.ctx(), &mut screen.actions),
+        Overlay::ForceQuestion(question) => {
+            force_dialog::draw(ui.ctx(), question, &mut screen.actions);
+        }
     }
 }

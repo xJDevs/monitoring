@@ -6,9 +6,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use eframe::egui::{Ui, ViewportBuilder};
+use eframe::egui::{Context, Ui, ViewportBuilder};
 
 use super::{
+    closing::{CloseRequest, CloseStep, Closer, ForceQuestion},
     footer::FooterState,
     icons::IconSet,
     keys::read_keys,
@@ -18,12 +19,11 @@ use super::{
     snapshot_source::SnapshotSource,
     style,
     ui_action::UiAction,
-    view,
+    view::{self, Overlay},
 };
 use crate::{
     domain::{
         app_group::{SortKey, sort_apps},
-        protection::{Guard, why_protected},
         snapshot::Snapshot,
     },
     system::live_feed::FRONT_INTERVAL,
@@ -76,6 +76,8 @@ struct MonitoringApp {
     selected: Option<RowKey>,
     expanded: Option<String>,
     is_help_open: bool,
+    force_question: Option<ForceQuestion>,
+    closer: Closer,
     source: SnapshotSource,
     should_scroll_to_selected: bool,
     icons: IconSet,
@@ -94,6 +96,8 @@ impl MonitoringApp {
             selected: None,
             expanded: None,
             is_help_open: false,
+            force_question: None,
+            closer: Closer::new(),
             source,
             should_scroll_to_selected: false,
             icons: IconSet::default(),
@@ -121,7 +125,7 @@ impl MonitoringApp {
             .unwrap_or(0)
     }
 
-    fn apply(&mut self, action: UiAction) {
+    fn apply(&mut self, window: &Context, action: UiAction) {
         let rows = self.rows();
         let current = self.selected_index(&rows);
         match action {
@@ -142,8 +146,12 @@ impl MonitoringApp {
             UiAction::ToggleHelp => self.is_help_open = !self.is_help_open,
             UiAction::CloseHelp => self.is_help_open = false,
             UiAction::CloseSelected { is_forced } => {
-                self.close_selected(rows.get(current), is_forced)
+                if let Some(row) = rows.get(current) {
+                    self.close(window, row, is_forced, false);
+                }
             }
+            UiAction::ConfirmForce => self.confirm_force(window, &rows),
+            UiAction::CancelForce => self.force_question = None,
         }
     }
 
@@ -168,33 +176,40 @@ impl MonitoringApp {
         }
     }
 
-    /// What is protected is never closed (spec D). In the demo nothing is closed: it says what
-    /// would happen.
-    fn close_selected(&mut self, row: Option<&Row>, is_forced: bool) {
-        let name = match row.map(|row| &row.key) {
-            Some(RowKey::App(name) | RowKey::Process { app: name, .. }) => name.clone(),
-            None => return,
+    fn close(&mut self, window: &Context, row: &Row, is_forced: bool, is_confirmed: bool) {
+        let request = CloseRequest {
+            is_forced,
+            is_confirmed,
+            is_demo: self.source.is_demo(),
         };
-        let guard = Guard {
-            monitoring_pid: std::process::id(),
-            ..Guard::default()
+        match self.closer.request(window, &self.snapshot, row, request) {
+            CloseStep::Notice(notice) => self.show_notice(notice),
+            CloseStep::AskToForce(question) => self.force_question = Some(question),
+        }
+    }
+
+    /// The yes to forcing: the row is looked up again, because the list may have moved meanwhile.
+    fn confirm_force(&mut self, window: &Context, rows: &[Row]) {
+        let Some(question) = self.force_question.take() else {
+            return;
         };
-        let protected = self
-            .snapshot
-            .apps
-            .iter()
-            .find(|app| app.name == name)
-            .and_then(|app| why_protected(app, &guard));
-        let verb = if is_forced {
-            "se forzaría el cierre de"
-        } else {
-            "se cerraría, como Cmd+Q,"
-        };
-        let notice = match protected {
-            Some(reason) => format!("No se puede: {reason}"),
-            None => format!("Demo: aquí {verb} {name}"),
-        };
+        match rows.iter().find(|row| row.key == question.key) {
+            Some(row) => self.close(window, row, true, true),
+            None => self.show_notice(format!("{} ya no está abierto.", question.name)),
+        }
+    }
+
+    fn show_notice(&mut self, notice: String) {
         self.notice = Some((notice, Instant::now()));
+    }
+}
+
+/// The force question goes over the help, and either one takes the keys.
+fn overlay(force_question: Option<&ForceQuestion>, is_help_open: bool) -> Overlay<'_> {
+    match force_question {
+        Some(question) => Overlay::ForceQuestion(question),
+        None if is_help_open => Overlay::Help,
+        None => Overlay::None,
     }
 }
 
@@ -202,6 +217,9 @@ impl eframe::App for MonitoringApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let is_in_front = ui.input(|input| input.viewport().focused.unwrap_or(true));
         self.refresh(is_in_front);
+        if let Some(outcome) = self.closer.finished() {
+            self.show_notice(outcome);
+        }
         if self
             .notice
             .as_ref()
@@ -209,7 +227,8 @@ impl eframe::App for MonitoringApp {
         {
             self.notice = None;
         }
-        let mut actions = read_keys(ui.ctx(), self.is_help_open);
+        let overlay = overlay(self.force_question.as_ref(), self.is_help_open);
+        let mut actions = read_keys(ui.ctx(), overlay);
         let rows = self.rows();
         let footer_state = FooterState {
             is_demo: self.source.is_demo(),
@@ -225,11 +244,16 @@ impl eframe::App for MonitoringApp {
             should_scroll_to_selected: self.should_scroll_to_selected,
             actions: Vec::new(),
         };
-        view::draw(ui, &mut screen, &footer_state, self.is_help_open);
+        view::draw(ui, &mut screen, &footer_state, overlay);
         actions.append(&mut screen.actions);
         self.should_scroll_to_selected = false;
+        let window = ui.ctx().clone();
+        // An action changes what is shown; it shows now, not at the next reading.
+        if !actions.is_empty() {
+            window.request_repaint();
+        }
         for action in actions {
-            self.apply(action);
+            self.apply(&window, action);
         }
         if let Some(screenshot) = &mut self.screenshot {
             screenshot.step(ui.ctx());
