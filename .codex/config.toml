@@ -1,0 +1,4 @@
+# monitoring as an MCP server for Codex, in this project only (never in the global config).
+[mcp_servers.monitoring]
+command = "sh"
+args = ["-c", "exec \"$HOME/.cargo/bin/monitoring\" mcp"]

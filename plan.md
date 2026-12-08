@@ -116,17 +116,17 @@ datos. Tests al lado con procesos inventados.
 - [x] `c` (o el botón «Cerrar») cierra amable (`osascript … to quit` con el bundle id; `SIGTERM` sin
       `.app`), `F` (o «Forzar») fuerza con confirmación, los protegidos dicen por qué no.
 - [x] Comprobar: abrir TextEdit, cerrarlo con `c`; intentar con Finder y ver el aviso; `check` en verde.
-- [ ] ✋ PR, con el sí de Johel.
+- [x] ✋ PR, con el sí de Johel.
 
 ## Fase 6 — El MCP (spec E)
 
-- [ ] `monitoring mcp` con `rmcp` por stdio y las cuatro herramientas, usando el mismo dominio que la
+- [x] `monitoring mcp` con `rmcp` por stdio y las cuatro herramientas, usando el mismo dominio que la
       ventana. Descripciones de cada herramienta en español, cortas, que le digan al agente qué devuelve.
-- [ ] `~/.config/monitoring/config.toml` (se crea con `permiso = "mirar"` si no existe, con las otras dos opciones comentadas y explicadas en una línea) y
+- [x] `~/.config/monitoring/config.toml` (se crea con `permiso = "mirar"` si no existe, con las otras dos opciones comentadas y explicadas en una línea) y
       `acciones.log`; la línea al pie de la ventana con la última acción.
-- [ ] `.mcp.json` (Claude Code) y `.codex/config.toml` (Codex) en el repo, apuntando a
+- [x] `.mcp.json` (Claude Code) y `.codex/config.toml` (Codex) en el repo, apuntando a
       `~/.cargo/bin/monitoring mcp`. En el README, cómo sumarlo a otro proyecto. Nunca en el global.
-- [ ] Comprobar con **MCP Inspector** (`npx @modelcontextprotocol/inspector ~/.cargo/bin/monitoring
+- [x] Comprobar con **MCP Inspector** (`npx @modelcontextprotocol/inspector ~/.cargo/bin/monitoring
       mcp`): las cuatro responden; con `permiso = "mirar"` `cerrar_app` se niega; con `cerrar-apps`
       cierra TextEdit y se niega con Finder; con `forzar`, igual con Finder. Al terminar, de vuelta a `mirar`. `check` en verde.
 - [ ] ✋ PR, con el sí de Johel.
@@ -213,3 +213,11 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 5 — Finder vive en `/System/Library/CoreServices`, así que está dentro de «Sistema»: intentar cerrarlo dice «No se puede: es parte de macOS…». TextEdit sí es su propia fila.
 - Fase 5 — comprobado en esta Mac: `c` cerró TextEdit sin que macOS pidiera permiso; con `F` salió la pregunta y, con el sí, lo forzó. macOS puede pedir permiso de Automatización la primera vez que monitoring cierra cada app con `osascript`. Las teclas y clics no llegan a una ventana de egui en segundo plano, así que la prueba disparó la acción con un gancho temporal, ya quitado.
 - Fase 5 — una acción (una tecla, un clic) repinta la ventana al instante: antes, el aviso esperaba a la siguiente lectura y, detrás de otra app, se borraba antes de verse.
+- Fase 6 — las respuestas de las herramientas son texto en español, el mismo que diría la ventana (`src/mcp/answers.rs`), no JSON: el agente se lo puede pasar a Johel tal cual. Cada llamada lee la Mac en ese momento; si la lectura anterior tiene más de 10 s, lee dos veces, a un segundo, para que el procesador no diga 0 %.
+- Fase 6 — `explicar` y `cerrar_app` aceptan el nombre de una fila (sin importar mayúsculas) o el de un proceso (`src/domain/lookup.rs`); si no existe, dicen que se use `apps`.
+- Fase 6 — el permiso se lee en cada `cerrar_app`, así que cambiar la línea de `config.toml` cuenta al instante, sin reiniciar nada. Lo que no se entiende en el archivo cuenta como `mirar`. Con `cerrar-apps`, pedir `forzar = true` se niega y dice cómo cambiarlo.
+- Fase 6 — se protege, además, la sesión del agente que llama (el padre de `monitoring mcp`, con todo lo que lanzó) y cualquier proceso llamado `monitoring`: ni la ventana cierra al servidor ni el servidor a la ventana.
+- Fase 6 — `acciones.log` guarda cada intento de `cerrar_app`, también los negados (hora, agente, app, resultado y el mensaje). El agente sale del nombre que da su cliente al conectarse: `claude-code` es «Claude», `codex…` es «Codex»; otro cliente va con su nombre. La ventana lo lee con cada lectura y lo dice al pie: «Claude cerró Slack hace 2 min», o «Claude intentó cerrar Finder…».
+- Fase 6 — `.mcp.json` usa `${HOME}` y `.codex/config.toml` corre `sh -c 'exec "$HOME/.cargo/bin/monitoring" mcp'`: así ninguno trae el usuario de esta Mac.
+- Fase 6 — `rmcp` sin sus funciones por defecto (sin `chrono`): solo `base64`, `macros`, `server` y `transport-io`. Con las cuatro librerías ya en uso, salió de `Cargo.toml` el permiso de tenerlas sin usar (`unused_dependencies` y la lista de `cargo machete`).
+- Fase 6 — comprobado en esta Mac con un cliente mínimo por stdio y con MCP Inspector (`--cli`): las cuatro responden; con `mirar` `cerrar_app` se niega y el archivo se crea solo; con `cerrar-apps` cerró TextEdit, se negó con Finder y con forzar; con `forzar` forzó TextEdit y se negó con Finder y WindowServer. Volvió a `mirar` y se borró el `acciones.log` de la prueba.
