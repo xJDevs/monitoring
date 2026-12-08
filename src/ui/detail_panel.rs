@@ -4,6 +4,7 @@
 use eframe::egui::{Button, CornerRadius, Frame, Margin, RichText, Sense, Ui, vec2};
 
 use super::{
+    list_columns::UNMEASURED,
     screen::{Screen, SelectedRow},
     style::{self, GAP, Weight, font},
     ui_action::UiAction,
@@ -78,7 +79,7 @@ fn draw_explanation(ui: &mut Ui, selected: &SelectedRow) {
     ui.add_space(6.0);
     match explanation.can_close {
         Some(true) => draw_chip(ui, "✓ Se puede cerrar", theme::OK),
-        Some(false) => draw_chip(ui, "✕ No lo cierres", theme::DANGER_TEXT),
+        Some(false) => draw_chip(ui, "× No lo cierres", theme::DANGER_TEXT),
         None => {}
     }
     if let Some(if_closed) = &explanation.if_closed {
@@ -103,22 +104,18 @@ fn draw_chip(ui: &mut Ui, words: &str, color: eframe::egui::Color32) {
 fn draw_numbers(ui: &mut Ui, selected: &SelectedRow) {
     ui.horizontal(|ui| {
         style::text(ui, "Memoria", 13.0, Weight::Regular, theme::TEXT_MUTED);
-        style::text(
-            ui,
-            format_bytes(selected.memory_bytes),
-            13.0,
-            Weight::Medium,
-            theme::TEXT,
-        );
+        let (memory, cpu) = if selected.is_measured {
+            (
+                format_bytes(selected.memory_bytes),
+                format_percent(selected.cpu_percent),
+            )
+        } else {
+            (UNMEASURED.to_string(), UNMEASURED.to_string())
+        };
+        style::text(ui, memory, 13.0, Weight::Medium, theme::TEXT);
         ui.add_space(8.0);
         style::text(ui, "Procesador", 13.0, Weight::Regular, theme::TEXT_MUTED);
-        style::text(
-            ui,
-            format_percent(selected.cpu_percent),
-            13.0,
-            Weight::Medium,
-            theme::CPU,
-        );
+        style::text(ui, cpu, 13.0, Weight::Medium, theme::CPU);
     });
 }
 

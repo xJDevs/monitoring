@@ -13,6 +13,8 @@ use crate::{
 };
 
 const MIN_WIDTH_FOR_BAR: f32 = 560.0;
+/// In place of a number macOS does not let be read.
+pub const UNMEASURED: &str = "—";
 
 /// Where each number goes, measured from the right edge of the row.
 pub struct Columns {
@@ -41,6 +43,8 @@ impl Columns {
 }
 
 pub struct Numbers {
+    /// `false` when macOS does not let them be read: a dash instead of a made-up 0.
+    pub is_measured: bool,
     pub memory_bytes: u64,
     pub cpu_percent: f32,
     pub fraction: f32,
@@ -51,17 +55,25 @@ pub struct Numbers {
 pub fn paint_numbers(ui: &Ui, rect: Rect, columns: &Columns, numbers: &Numbers, bar_id: Id) {
     let painter = ui.painter();
     let y = rect.center().y;
+    let (memory, cpu) = if numbers.is_measured {
+        (
+            format_bytes(numbers.memory_bytes),
+            format_percent(numbers.cpu_percent),
+        )
+    } else {
+        (UNMEASURED.to_string(), UNMEASURED.to_string())
+    };
     painter.text(
         pos2(columns.memory_right, y),
         Align2::RIGHT_CENTER,
-        format_bytes(numbers.memory_bytes),
+        memory,
         font(numbers.size, Weight::Medium),
         theme::TEXT,
     );
     painter.text(
         pos2(columns.cpu_right, y),
         Align2::RIGHT_CENTER,
-        format_percent(numbers.cpu_percent),
+        cpu,
         font(numbers.size - 1.0, Weight::Regular),
         theme::CPU,
     );

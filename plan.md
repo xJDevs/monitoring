@@ -27,10 +27,10 @@
 
 - [x] Rust con `rustup` si `cargo --version` falla (`curl --proto '=https' --tlsv1.2 -sSf
       https://sh.rustup.rs | sh -s -- -y`), y `cargo init --name monitoring` (la carpeta ya tiene archivos; no pisa nada).
-- [x] Dependencias con su versión fija: `eframe`, `sysinfo`, `image`, `rmcp` (con `server` y
+- [x] Dependencias con su versión fija: `eframe`, `libc`, `image`, `rmcp` (con `server` y
       `transport-io`), `tokio`, `serde`, `toml`, `anyhow`. Revisa en docs.rs la última versión de cada
       una antes de fijarla. (Las de la terminal, `ratatui`, `crossterm` y `ratatui-image`, salieron en la
-      fase 2, cuando Johel pidió una app aparte; `eframe` entró ahí.)
+      fase 2, cuando Johel pidió una app aparte; `eframe` entró ahí. `sysinfo` salió en la fase 4: `libc` lo reemplaza.)
 - [x] El piso de código (`AGENTS.md`, «El código»), en Rust:
       - el árbol de la especificación («Stack»), con `scripts/check-tree.sh` adaptado a `src/` de Rust
         y al tope de 300 líneas por archivo;
@@ -95,20 +95,20 @@ datos. Tests al lado con procesos inventados.
       spec C.
 - [x] Qué está protegido (la lista de la spec D) — lo usan las fases 5 y 6.
 - [x] Comprobar: `cargo test` pasa y `bash scripts/check.sh` en verde.
-- [ ] ✋ PR, con el sí de Johel.
+- [x] ✋ PR, con el sí de Johel.
 
 ## Fase 4 — La pantalla (specs A, B, C)
 
-- [ ] `src/system/`: leer procesos con `sysinfo` cada 2 s, la presión con `sysctl`, y los íconos
+- [x] `src/system/`: leer procesos directo de macOS con `libc` (cada 2 s al frente, 5 s detrás, nada oculta), la presión con `sysctl`, y los íconos
       (`Info.plist` → `.icns` → `sips` a PNG en `~/Library/Caches/monitoring/icons/`, una sola vez),
       cargados como textura de `egui`.
-- [ ] La ventana en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos,
+- [x] La ventana en el layout que Johel eligió, con datos reales: el semáforo, la lista con íconos,
       ordenar con `m` y `p` (o clic en el encabezado), Enter o clic para abrir una app, el panel de
       explicación, `?` con las teclas.
-- [ ] Pulido: las barras animadas, el degradado violeta → magenta, que se lea desde 900 × 600 y que no
+- [x] Pulido: las barras animadas, el degradado violeta → magenta, que se lea desde 900 × 600 y que no
       parpadee al refrescar. Que monitoring mismo gaste poco: menos de 1 % de CPU en reposo (solo
       repinta cuando algo se mueve o cada 2 s).
-- [ ] Comprobar contra «Está listo cuando» 1, 2 y 3 abriendo la app, y `bash scripts/check.sh` en verde.
+- [x] Comprobar contra «Está listo cuando» 1, 2 y 3 abriendo la app, y `bash scripts/check.sh` en verde.
 - [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 5 — Cerrar (spec D)
@@ -190,3 +190,18 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 3 — lo protegido recibe un `Guard` (pid de monitoring, de su terminal y de la sesión que llama por MCP); en la ventana, «Cerrar» sobre algo protegido dice «No se puede: …».
 - Fase 3 — la demo ya no arma filas a mano: inventa procesos con sus padres y carpetas, y pasan por el mismo `group_processes` y `status_light` que los reales. Muestra dos proyectos y unos Chrome de Puppeteer sin dueño.
 - Fase 3 — no tenía su casilla «✋ PR» (anotado en `huecos-del-armado.md`); se agregó.
+- Fase 4 — la lectura corre en su propio hilo (`src/system/live_feed.rs`) y despierta la ventana con cada snapshot; la ventana espera la primera lectura hasta 10 s al abrir. `monitoring` sin `--demo` ya lee la Mac.
+- Fase 4 — la demo y lo real arman el snapshot con la misma función del dominio (`Snapshot::from_reading`).
+- Fase 4 — el procesador de cada fila es su parte de la Mac entera, como el total: `sysinfo` (y el Monitor de Actividad) cuentan un núcleo como 100 % y una fila llegaba a «600 %» con el total en «100 %».
+- Fase 4 — la memoria de cada proceso es la residente que da `sysinfo` (no la «huella» del Monitor de Actividad, que pide `proc_pid_rusage`): los números pueden no ser idénticos a los suyos.
+- Fase 4 — si `sysctl` falla, la presión cuenta como normal (verde) en vez de cerrar la ventana.
+- Fase 4 — monitoring gastaba ~80 % de procesador: las barras se animaban con cada lectura y egui pide cuadros sin tope cuando la ventana está tapada. Ahora los cambios menores a 3 % del ancho saltan sin animar, la animación es propia con tope de 60 cuadros por segundo, las filas que no se ven no se dibujan, y la ruta, la carpeta y los argumentos se leen una sola vez por proceso (pedirlos otra vez para los ~900 procesos que macOS no deja leer era lo más caro). En reposo queda en ~1,6 % de un núcleo (como lo cuenta el Monitor de Actividad), 0,1 % de la Mac entera: arriba del 1 % de un núcleo que pedía el plan; bajarlo más pediría leer menos seguido que cada 2 s.
+- Fase 4 — en esta Mac, la primera lectura real mostró 24 Chrome de Puppeteer sin dueño (4,1 GB) en «Sin dueño · una sesión de Claude Code»: el caso para el que se hizo la spec B.
+- Fase 4 — Johel: «la idea de hacerlo en Rust es que sea liviano». La lectura va al ritmo de la ventana (spec B): 2 s al frente, 5 s detrás de otra app (como el Monitor de Actividad), y nada oculta. Cómo sabe que está oculta: macOS no le pide cuadros a una ventana oculta, así que si la ventana no dibujó la última lectura, el hilo espera a que vuelva a dibujar. Medido: ~2 % al frente, 0,9 % detrás. Oculta no se pudo medir desde la terminal (macOS no deja minimizarla sin permiso de accesibilidad).
+- Fase 4 — de los ~29 ms de cada lectura, 26 son de `sysinfo` (varias llamadas por cada uno de los ~1300 procesos). Preguntarle directo a macOS con `proc_pid_rusage` tarda ~2 ms y da la «memoria» del Monitor de Actividad; queda para que Johel lo decida.
+- Fase 4 — **Johel: «sacamos sysinfo»**, para que monitoring sea liviano y muestre lo mismo que el Monitor de Actividad. `sysinfo` salió y `libc` (0.2.191, la que ya venía dentro) entra para preguntarle directo a macOS: `proc_listallpids`, `proc_pidinfo`, `proc_pid_rusage` (la «huella», la memoria del Monitor de Actividad), `proc_pidpath`, `KERN_PROCARGS2`, `host_statistics64` y `sysctl`. Todo el `unsafe` vive en `src/system/` (`libproc.rs`, `sysctl.rs`, `host_stats.rs`, `process_arguments.rs`), cada bloque con su `SAFETY`. Esto deja sin efecto las dos viñetas de arriba sobre la memoria residente y sobre `proc_pid_rusage`.
+- Fase 4 — `mach_host_self` y `mach_timebase_info` están marcadas obsoletas en `libc` (sugiere el crate `mach2`): se usan con `#[expect(deprecated)]` y su razón; son las mismas funciones de macOS y no valen otra dependencia.
+- Fase 4 — macOS no deja que una app normal lea la memoria ni el procesador de los procesos de otro usuario (~300 de macOS y ~20 de apps que corren como administrador: antivirus, VPN, ayudantes). Siguen en la lista con su nombre y su padre; cada `ProcessSample` dice si se midió (`is_measured`). En pantalla: «—» en vez de un 0 inventado, «Sistema» dice «macOS no deja medir N», y lo que corre como administrador no se ofrece cerrar.
+- Fase 4 — «Memoria en uso» se cuenta como el Monitor de Actividad (memoria de apps + fija + comprimida); el procesador de cada proceso, con el tiempo que usó desde la lectura anterior. La segunda lectura llega al segundo, para que el procesador no arranque en 0 %. Medido: cada lectura ~2 ms (antes ~29); en reposo ~0,9 % al frente y ~0,45 % detrás (antes ~2 % y 0,9 %). Spotify suma 891 MB, lo mismo que `top`.
+- Fase 4 — `--screenshot` pide pintar aunque la ventana esté tapada (`RequestPaintWhileHidden`): tapada, macOS no le da cuadros y la captura se quedaba esperando (pasó 2 de 3 veces).
+- Fase 4 — «✕ No lo cierres» se veía como un cuadrito (la fuente no trae ✕): ahora es «×».

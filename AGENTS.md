@@ -76,7 +76,7 @@ reglas; lo que tiene puerta, la puerta lo hace cumplir.
    ```text
    src/main.rs        decide: la ventana, `--demo` o `mcp`; nada más
    src/domain/        agrupar por app, el semáforo, las explicaciones, qué está protegido: puro, con tests
-   src/system/        lo que habla con macOS: sysinfo, sysctl, íconos, cerrar apps
+   src/system/        lo que habla con macOS: libproc, sysctl, íconos, cerrar apps
    src/ui/            la ventana, un archivo por panel
    src/mcp/           las cuatro herramientas
    src/config/        config.toml, el permiso y el registro de acciones
@@ -85,7 +85,7 @@ reglas; lo que tiene puerta, la puerta lo hace cumplir.
 
    En la raíz del repo, solo la configuración y los documentos: nada suelto (capturas, borradores,
    pruebas). Puerta: `scripts/check-tree.sh`.
-2. **El dominio, aparte de todo.** `src/domain/` recibe datos y devuelve datos: no usa `sysinfo`,
+2. **El dominio, aparte de todo.** `src/domain/` recibe datos y devuelve datos: no usa `libc`,
    `egui`, `rmcp` ni el sistema de archivos. La ventana y el MCP llaman al mismo dominio; lo de macOS
    entra solo por `src/system/`. Ningún patrón más. Puerta: revisión (`use` de esas librerías dentro de
    `domain/` es un error).

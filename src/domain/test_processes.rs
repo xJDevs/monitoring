@@ -14,6 +14,7 @@ pub fn process(pid: u32, parent_pid: u32, name: &str, path: &str) -> ProcessSamp
         path: path.to_string(),
         working_directory: None,
         is_automated_browser: false,
+        is_measured: true,
         memory_bytes: 100 * MIB,
         cpu_percent: 1.0,
     }
@@ -29,6 +30,16 @@ pub fn in_folder(process: ProcessSample, folder: &str) -> ProcessSample {
 pub fn automated(process: ProcessSample) -> ProcessSample {
     ProcessSample {
         is_automated_browser: true,
+        ..process
+    }
+}
+
+/// Runs as another user: macOS does not let its numbers be read.
+pub fn unmeasured(process: ProcessSample) -> ProcessSample {
+    ProcessSample {
+        is_measured: false,
+        memory_bytes: 0,
+        cpu_percent: 0.0,
         ..process
     }
 }

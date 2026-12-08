@@ -16,6 +16,9 @@ pub struct ProcessSample {
     pub working_directory: Option<String>,
     /// A browser driven by a program (`--remote-debugging-port`, `--headless`…), not by you.
     pub is_automated_browser: bool,
+    /// `false` when macOS does not let its memory and processor be read: what runs as another user
+    /// (macOS itself, and apps that run as administrator). Then both numbers are 0.
+    pub is_measured: bool,
     pub memory_bytes: u64,
     pub cpu_percent: f32,
 }
@@ -68,6 +71,19 @@ impl AppGroup {
 
     pub fn process_count(&self) -> usize {
         self.processes.len()
+    }
+
+    /// How many of its processes macOS does not let be measured.
+    pub fn unmeasured_count(&self) -> usize {
+        self.processes
+            .iter()
+            .filter(|process| !process.is_measured)
+            .count()
+    }
+
+    /// `false` when none of its processes could be measured: its numbers would be a made-up 0.
+    pub fn is_measured(&self) -> bool {
+        self.processes.iter().any(|process| process.is_measured)
     }
 }
 

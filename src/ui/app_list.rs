@@ -12,7 +12,7 @@ use super::{
 };
 use crate::{
     domain::{
-        app_group::{AppKind, SortKey},
+        app_group::{AppGroup, AppKind, SortKey},
         format::format_count,
     },
     theme,
@@ -108,6 +108,9 @@ fn draw_row(ui: &mut Ui, screen: &mut Screen, row_index: usize) {
     };
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
     let is_selected = row_index == screen.selected;
     paint_background(ui, rect, &response, is_selected);
     if is_selected && screen.should_scroll_to_selected {
@@ -168,23 +171,16 @@ fn paint_app_row(
         font(15.0, Weight::Medium),
         theme::TEXT,
     );
-    let processes = format_count(app.process_count(), "proceso", "procesos");
-    let subtitle = match &app.kind {
-        AppKind::Project { session_count, .. } => {
-            let sessions = format_count(*session_count, "sesión", "sesiones");
-            format!("{sessions} · {processes}")
-        }
-        _ => processes,
-    };
     painter.text(
         pos2(name_x, rect.center().y + 10.0),
         Align2::LEFT_CENTER,
-        subtitle,
+        subtitle(app),
         font(12.0, Weight::Regular),
         theme::TEXT_MUTED,
     );
     let fraction = app.memory_bytes() as f32 / screen.max_memory_bytes() as f32;
     let numbers = Numbers {
+        is_measured: app.is_measured(),
         memory_bytes: app.memory_bytes(),
         cpu_percent: app.cpu_percent(),
         fraction,
@@ -203,6 +199,26 @@ fn paint_app_row(
         font(18.0, Weight::Regular),
         theme::TEXT_MUTED,
     );
+}
+
+/// How many processes (and sessions), and how many of them macOS does not let be measured.
+fn subtitle(app: &AppGroup) -> String {
+    let processes = format_count(app.process_count(), "proceso", "procesos");
+    let counted = match &app.kind {
+        AppKind::Project { session_count, .. } => {
+            let sessions = format_count(*session_count, "sesión", "sesiones");
+            format!("{sessions} · {processes}")
+        }
+        _ => processes,
+    };
+    match app.unmeasured_count() {
+        0 => counted,
+        unmeasured if app.kind == AppKind::System => {
+            format!("{counted} · macOS no deja medir {unmeasured}")
+        }
+        _ if !app.is_measured() => format!("{counted} · corre como administrador"),
+        unmeasured => format!("{counted} · {unmeasured} sin medir"),
+    }
 }
 
 fn paint_process_row(
@@ -231,6 +247,7 @@ fn paint_process_row(
     );
     let fraction = process.memory_bytes as f32 / screen.max_memory_bytes() as f32;
     let numbers = Numbers {
+        is_measured: process.is_measured,
         memory_bytes: process.memory_bytes,
         cpu_percent: process.cpu_percent,
         fraction,
