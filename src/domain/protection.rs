@@ -1,6 +1,8 @@
 //! What is never closed (spec D), and why, in words: all of «Sistema», what macOS needs, monitoring
 //! itself, the terminal it was opened from and the agent session that is calling it.
 
+use std::collections::{HashMap, HashSet};
+
 use super::app_group::{AppGroup, AppKind};
 
 /// The processes macOS needs even when they show up outside «Sistema».
@@ -14,6 +16,43 @@ pub struct Guard {
     pub terminal_pid: Option<u32>,
     /// The agent session calling the MCP server, if any.
     pub caller_session_pid: Option<u32>,
+}
+
+/// How far up the chain to look for the terminal: real chains are short; this only stops a loop.
+const MAX_CHAIN_LENGTH: usize = 64;
+
+impl Guard {
+    /// The guard of the window: monitoring itself, and the app it was opened from (a terminal, or
+    /// the app an agent session runs in), the first app up its chain of parents. Opened from the
+    /// Dock or Spotlight its parent is `launchd`, and there is none.
+    pub fn for_window(apps: &[AppGroup], monitoring_pid: u32) -> Self {
+        let processes = || apps.iter().flat_map(|app| app.processes.iter());
+        let parents: HashMap<u32, u32> = processes()
+            .filter_map(|process| Some((process.pid, process.parent_pid?)))
+            .collect();
+        let app_pids: HashSet<u32> = apps
+            .iter()
+            .filter(|app| matches!(app.kind, AppKind::Bundle { .. }))
+            .flat_map(|app| app.processes.iter().map(|process| process.pid))
+            .collect();
+        let mut current = monitoring_pid;
+        let mut terminal_pid = None;
+        for _ in 0..MAX_CHAIN_LENGTH {
+            match parents.get(&current) {
+                Some(parent) if app_pids.contains(parent) => {
+                    terminal_pid = Some(*parent);
+                    break;
+                }
+                Some(parent) if *parent != current => current = *parent,
+                _ => break,
+            }
+        }
+        Self {
+            monitoring_pid,
+            terminal_pid,
+            caller_session_pid: None,
+        }
+    }
 }
 
 /// `None` when the row can be closed; otherwise why not, to show after «No se puede: ».
@@ -115,6 +154,13 @@ mod tests {
         let rows = rows();
         let why = why_protected(find(&rows, "vigia-agent"), &guard()).unwrap_or_default();
         assert!(why.starts_with("corre como administrador"), "{why}");
+    }
+
+    #[test]
+    fn the_terminal_is_the_first_app_above_monitoring() {
+        let rows = rows();
+        assert_eq!(Guard::for_window(&rows, 94).terminal_pid, Some(93));
+        assert_eq!(Guard::for_window(&rows, 92).terminal_pid, None);
     }
 
     #[test]

@@ -3,8 +3,10 @@
 pub mod app;
 mod app_list;
 mod bar;
+mod closing;
 mod detail_panel;
 mod footer;
+mod force_dialog;
 mod gauge;
 mod help_window;
 mod icons;

@@ -3,6 +3,7 @@
 
 pub mod agent;
 pub mod app_group;
+pub mod close_plan;
 pub mod cpu_watch;
 pub mod demo_snapshot;
 pub mod explanation;

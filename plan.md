@@ -109,13 +109,13 @@ datos. Tests al lado con procesos inventados.
       parpadee al refrescar. Que monitoring mismo gaste poco: menos de 1 % de CPU en reposo (solo
       repinta cuando algo se mueve o cada 2 s).
 - [x] Comprobar contra «Está listo cuando» 1, 2 y 3 abriendo la app, y `bash scripts/check.sh` en verde.
-- [ ] ✋ PR, con el sí de Johel.
+- [x] ✋ PR, con el sí de Johel.
 
 ## Fase 5 — Cerrar (spec D)
 
-- [ ] `c` (o el botón «Cerrar») cierra amable (`osascript … to quit` con el bundle id; `SIGTERM` sin
+- [x] `c` (o el botón «Cerrar») cierra amable (`osascript … to quit` con el bundle id; `SIGTERM` sin
       `.app`), `F` (o «Forzar») fuerza con confirmación, los protegidos dicen por qué no.
-- [ ] Comprobar: abrir TextEdit, cerrarlo con `c`; intentar con Finder y ver el aviso; `check` en verde.
+- [x] Comprobar: abrir TextEdit, cerrarlo con `c`; intentar con Finder y ver el aviso; `check` en verde.
 - [ ] ✋ PR, con el sí de Johel.
 
 ## Fase 6 — El MCP (spec E)
@@ -205,3 +205,11 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 4 — «Memoria en uso» se cuenta como el Monitor de Actividad (memoria de apps + fija + comprimida); el procesador de cada proceso, con el tiempo que usó desde la lectura anterior. La segunda lectura llega al segundo, para que el procesador no arranque en 0 %. Medido: cada lectura ~2 ms (antes ~29); en reposo ~0,9 % al frente y ~0,45 % detrás (antes ~2 % y 0,9 %). Spotify suma 891 MB, lo mismo que `top`.
 - Fase 4 — `--screenshot` pide pintar aunque la ventana esté tapada (`RequestPaintWhileHidden`): tapada, macOS no le da cuadros y la captura se quedaba esperando (pasó 2 de 3 veces).
 - Fase 4 — «✕ No lo cierres» se veía como un cuadrito (la fuente no trae ✕): ahora es «×».
+- Fase 5 — qué se cierra lo decide el dominio (`src/domain/close_plan.rs`): una app con `.app` y sin forzar se cierra como Cmd+Q (`osascript`, con su bundle id); lo demás (un proyecto, algo sin dueño, un proceso suelto) recibe `SIGTERM`, y forzar es `SIGKILL` a todos sus procesos medidos. Una fila de proceso cierra solo ese proceso. Lo que corre como administrador o es parte de macOS se niega con su porqué, aunque se fuerce.
+- Fase 5 — la terminal que abrió monitoring se protege sola: es la primera app con `.app` que aparece subiendo por los padres de monitoring (`Guard::for_window`).
+- Fase 5 — el cierre corre en su propio hilo (`src/ui/closing.rs`): si la app pregunta si guardar, la ventana no se congela. El aviso dice «Cerrando…» y luego qué pasó.
+- Fase 5 — `F` abre «¿Forzar el cierre de …?» (`src/ui/force_dialog.rs`): `s` o «Sí, forzar» lo hace; `Esc`, `n` o «No» lo cancela. Al decir que sí, la fila se busca de nuevo, por si la lista se movió.
+- Fase 5 — el bundle id solo entra al `osascript` si son letras, números, puntos y guiones; leer el `Info.plist` (`plutil`) quedó en `src/system/bundle_info.rs`, que comparten los íconos y el cierre.
+- Fase 5 — Finder vive en `/System/Library/CoreServices`, así que está dentro de «Sistema»: intentar cerrarlo dice «No se puede: es parte de macOS…». TextEdit sí es su propia fila.
+- Fase 5 — comprobado en esta Mac: `c` cerró TextEdit sin que macOS pidiera permiso; con `F` salió la pregunta y, con el sí, lo forzó. macOS puede pedir permiso de Automatización la primera vez que monitoring cierra cada app con `osascript`. Las teclas y clics no llegan a una ventana de egui en segundo plano, así que la prueba disparó la acción con un gancho temporal, ya quitado.
+- Fase 5 — una acción (una tecla, un clic) repinta la ventana al instante: antes, el aviso esperaba a la siguiente lectura y, detrás de otra app, se borraba antes de verse.

@@ -6,6 +6,8 @@ use std::{
     process::Command,
 };
 
+use super::bundle_info::info_plist_value;
+
 const ICON_SIZE_PX: &str = "256";
 const DEFAULT_ICON_FILE: &str = "AppIcon";
 
@@ -40,17 +42,8 @@ pub fn icon_png(bundle_path: &str) -> Option<PathBuf> {
 }
 
 fn icns_path(bundle: &Path) -> Option<PathBuf> {
-    let output = Command::new("plutil")
-        .args(["-extract", "CFBundleIconFile", "raw", "-o", "-"])
-        .arg(bundle.join("Contents/Info.plist"))
-        .output()
-        .ok()?;
-    let named = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    let mut file_name = if output.status.success() && !named.is_empty() {
-        named
-    } else {
-        DEFAULT_ICON_FILE.to_string()
-    };
+    let mut file_name = info_plist_value(bundle, "CFBundleIconFile")
+        .unwrap_or_else(|| DEFAULT_ICON_FILE.to_string());
     if !file_name.ends_with(".icns") {
         file_name.push_str(".icns");
     }
