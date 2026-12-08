@@ -129,14 +129,14 @@ datos. Tests al lado con procesos inventados.
 - [x] Comprobar con **MCP Inspector** (`npx @modelcontextprotocol/inspector ~/.cargo/bin/monitoring
       mcp`): las cuatro responden; con `permiso = "mirar"` `cerrar_app` se niega; con `cerrar-apps`
       cierra TextEdit y se niega con Finder; con `forzar`, igual con Finder. Al terminar, de vuelta a `mirar`. `check` en verde.
-- [ ] ✋ PR, con el sí de Johel.
+- [x] ✋ PR, con el sí de Johel.
 
 ## Fase 7 — Probarlo de verdad (todas las specs)
 
-- [ ] `cargo install --path .` y `monitoring` abre desde cualquier carpeta; `scripts/bundle.sh` arma
+- [x] `cargo install --path .` y `monitoring` abre desde cualquier carpeta; `scripts/bundle.sh` arma
       `Monitoring.app` en `/Applications` (un `Info.plist` y el binario) y se abre desde Spotlight y el
       Dock.
-- [ ] El README al día (`AGENTS.md`, «El README»): qué hace, cómo instalarlo, cómo conectarlo a Claude
+- [x] El README al día (`AGENTS.md`, «El README»): qué hace, cómo instalarlo, cómo conectarlo a Claude
       Code y Codex, el permiso. Captura de la ventana en `.github/captura.png` tomada con
       `monitoring --demo --screenshot .github/captura.png` (nada real de la Mac).
 - [ ] ✋ Johel lo usa un día normal y recorre «Está listo cuando» del 1 al 6, con Claude Code y con
@@ -221,3 +221,5 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 6 — `.mcp.json` usa `${HOME}` y `.codex/config.toml` corre `sh -c 'exec "$HOME/.cargo/bin/monitoring" mcp'`: así ninguno trae el usuario de esta Mac.
 - Fase 6 — `rmcp` sin sus funciones por defecto (sin `chrono`): solo `base64`, `macros`, `server` y `transport-io`. Con las cuatro librerías ya en uso, salió de `Cargo.toml` el permiso de tenerlas sin usar (`unused_dependencies` y la lista de `cargo machete`).
 - Fase 6 — comprobado en esta Mac con un cliente mínimo por stdio y con MCP Inspector (`--cli`): las cuatro responden; con `mirar` `cerrar_app` se niega y el archivo se crea solo; con `cerrar-apps` cerró TextEdit, se negó con Finder y con forzar; con `forzar` forzó TextEdit y se negó con Finder y WindowServer. Volvió a `mirar` y se borró el `acciones.log` de la prueba.
+- Fase 7 — `scripts/bundle.sh` compila en release y arma `Monitoring.app` (el binario y un `Info.plist` con el bundle id `io.github.xjdevs.monitoring`) en `/Applications`, o en la carpeta que se le pase; la registra para que Spotlight la encuentre al instante. Sin ícono propio: el plan pedía solo el `Info.plist` y el binario.
+- Fase 7 — comprobado en esta Mac: `monitoring` corre desde otra carpeta; `Monitoring.app` abre, Spotlight la encuentra y se cierra con Cmd+Q. La captura del README sale de `monitoring --demo --screenshot .github/captura.png`: solo datos inventados.

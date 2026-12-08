@@ -10,6 +10,8 @@ and readable by your coding agents over MCP.
 - Tells you in one line whether your Mac is fine or squeezed, which app is to blame and what to do —
   based on memory pressure, not on "used RAM".
 - Shows each app once, with its real icon: Chrome's 40 helper processes become one row.
+- Groups what each project's Claude Code or Codex sessions launched (their MCP servers, their
+  browsers), and shows what was left running after its session ended.
 - Explains the confusing macOS processes (`WindowServer`, `mds_stores`, `kernel_task`…) and whether
   you can close them.
 - Closes an app like Cmd+Q with one key or click, and refuses to touch system processes.
@@ -25,6 +27,12 @@ monitoring               # the app, from a terminal
 monitoring --demo        # with made-up data
 monitoring mcp           # the MCP server, over stdio
 ```
+
+Run `bash scripts/bundle.sh` again after each `cargo install` to put the new build in the app. The
+first time monitoring quits an app, macOS may ask you to let it control that app (Automation).
+
+Keys: `↑ ↓` move, `Enter` opens an app's processes, `m` / `p` sort by memory or CPU, `c` closes like
+Cmd+Q, `F` force-quits (it asks first), `?` shows the help.
 
 ## Connect it to an agent
 
@@ -64,7 +72,8 @@ the screen.
 - `eframe` (`egui`): the window
 - `image`: the app icons, from each app's own `.icns`
 - `libc`: asks macOS directly for each process (the same memory the Activity Monitor shows), memory in use, swap, CPU and memory pressure
-- `rmcp`: the official MCP SDK, over stdio
+- `rmcp`: the official MCP SDK, over stdio, on `tokio`
+- `serde` and `toml`: reading `config.toml`
 
 ## How it is organized
 
