@@ -81,6 +81,7 @@ reglas; lo que tiene puerta, la puerta lo hace cumplir.
    src/mcp/           las cuatro herramientas
    src/config/        config.toml, el permiso y el registro de acciones
    src/theme.rs       los colores
+   assets/            el ícono de la app (`app-icon.png`, 1024 px)
    ```
 
    En la raíz del repo, solo la configuración y los documentos: nada suelto (capturas, borradores,

@@ -9,6 +9,7 @@ use std::{
 use eframe::egui::{Context, Ui, ViewportBuilder};
 
 use super::{
+    app_icon::app_icon,
     closing::{CloseRequest, CloseStep, Closer, ForceQuestion},
     footer::FooterState,
     icons::IconSet,
@@ -42,11 +43,15 @@ pub struct LaunchOptions {
 
 pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
     let screenshot_path = options.screenshot_path.clone();
+    let mut viewport = ViewportBuilder::default()
+        .with_title("Monitoring")
+        .with_inner_size(WINDOW_SIZE)
+        .with_min_inner_size(MIN_WINDOW_SIZE);
+    if let Some(icon) = app_icon() {
+        viewport = viewport.with_icon(icon);
+    }
     let native_options = eframe::NativeOptions {
-        viewport: ViewportBuilder::default()
-            .with_title("Monitoring")
-            .with_inner_size(WINDOW_SIZE)
-            .with_min_inner_size(MIN_WINDOW_SIZE),
+        viewport,
         ..Default::default()
     };
     eframe::run_native(

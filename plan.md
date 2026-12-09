@@ -129,16 +129,20 @@ datos. Tests al lado con procesos inventados.
 - [x] Comprobar con **MCP Inspector** (`npx @modelcontextprotocol/inspector ~/.cargo/bin/monitoring
       mcp`): las cuatro responden; con `permiso = "mirar"` `cerrar_app` se niega; con `cerrar-apps`
       cierra TextEdit y se niega con Finder; con `forzar`, igual con Finder. Al terminar, de vuelta a `mirar`. `check` en verde.
-- [ ] ✋ PR, con el sí de Johel.
+- [x] ✋ PR, con el sí de Johel.
 
 ## Fase 7 — Probarlo de verdad (todas las specs)
 
-- [ ] `cargo install --path .` y `monitoring` abre desde cualquier carpeta; `scripts/bundle.sh` arma
+- [x] `cargo install --path .` y `monitoring` abre desde cualquier carpeta; `scripts/bundle.sh` arma
       `Monitoring.app` en `/Applications` (un `Info.plist` y el binario) y se abre desde Spotlight y el
       Dock.
-- [ ] El README al día (`AGENTS.md`, «El README»): qué hace, cómo instalarlo, cómo conectarlo a Claude
+- [x] El README al día (`AGENTS.md`, «El README»): qué hace, cómo instalarlo, cómo conectarlo a Claude
       Code y Codex, el permiso. Captura de la ventana en `.github/captura.png` tomada con
       `monitoring --demo --screenshot .github/captura.png` (nada real de la Mac).
+- [x] El ícono de la app (lo pidió Johel): 6 direcciones generadas con Codex, Johel eligió «Pulso» y,
+      de sus variaciones, «A · Limpio». Vive en `assets/app-icon.png` (1024 px); `scripts/bundle.sh`
+      arma con él el `.icns` de `Monitoring.app` y la ventana lo usa en el Dock. El acabado final lo
+      redibuja nítido y reemplaza ese archivo.
 - [ ] ✋ Johel lo usa un día normal y recorre «Está listo cuando» del 1 al 6, con Claude Code y con
       Codex.
 - [ ] ✋ PR, con el `check` en verde y el sí de Johel.
@@ -221,3 +225,9 @@ _Vacío al empezar: la IA anota aquí cada decisión que tomó sola, en una lín
 - Fase 6 — `.mcp.json` usa `${HOME}` y `.codex/config.toml` corre `sh -c 'exec "$HOME/.cargo/bin/monitoring" mcp'`: así ninguno trae el usuario de esta Mac.
 - Fase 6 — `rmcp` sin sus funciones por defecto (sin `chrono`): solo `base64`, `macros`, `server` y `transport-io`. Con las cuatro librerías ya en uso, salió de `Cargo.toml` el permiso de tenerlas sin usar (`unused_dependencies` y la lista de `cargo machete`).
 - Fase 6 — comprobado en esta Mac con un cliente mínimo por stdio y con MCP Inspector (`--cli`): las cuatro responden; con `mirar` `cerrar_app` se niega y el archivo se crea solo; con `cerrar-apps` cerró TextEdit, se negó con Finder y con forzar; con `forzar` forzó TextEdit y se negó con Finder y WindowServer. Volvió a `mirar` y se borró el `acciones.log` de la prueba.
+- Fase 7 — `scripts/bundle.sh` compila en release y arma `Monitoring.app` (el binario y un `Info.plist` con el bundle id `io.github.xjdevs.monitoring`) en `/Applications`, o en la carpeta que se le pase; la registra para que Spotlight la encuentre al instante. Sin ícono propio: el plan pedía solo el `Info.plist` y el binario.
+- Fase 7 — comprobado en esta Mac: `monitoring` corre desde otra carpeta; `Monitoring.app` abre, Spotlight la encuentra y se cierra con Cmd+Q. La captura del README sale de `monitoring --demo --screenshot .github/captura.png`: solo datos inventados.
+- Fase 7 — el ícono: Codex (`codex exec` con `gpt-6.1-terra`, porque el modelo de la config de Johel no está en su cuenta) generó 6 direcciones con la paleta de Orbit; Johel eligió «Pulso» y, de 4 variaciones, «A · Limpio» (el pulso sobre una cuadrícula de osciloscopio, para que se lea como instrumento y no como app de salud). Se llevó a la cuadrícula de macOS (la loseta de 824 px dentro de 1024, con su sombra) usando el contorno que ya traía: una máscara de superelipse dejaba bordes negros en las esquinas.
+- Fase 7 — `assets/` entra al árbol (`AGENTS.md`, la spec, el README y `check-tree.sh`) solo para el ícono. `bundle.sh` saca de él los 10 tamaños del `.icns` con `sips` e `iconutil`; la ventana lo trae dentro del binario (`include_bytes!`) para el Dock cuando se abre desde una terminal.
+- Fase 7 — EffectCraft es de motion graphics y no abre una imagen suelta; para retocar un ícono fijo se usa PhotoCraft, de la misma familia ArtCraft.
+- Fase 7 — el acabado final (Johel pidió que lo diera Claude): en vez de retocar a mano el PNG generado, se redibujó «Pulso · A» por código a 2048 px y se bajó a 1024. Queda el mismo trazo (calcado del original), pero con bordes limpios, la loseta exacta de macOS (esquina continua del 22,5 %), una luz fina en el borde de arriba, la cuadrícula pareja que se apaga hacia los bordes, el brillo neón ajustado y el punto lima con su reflejo. Se revisó a 16, 32, 64, 128 y 256 px, sobre fondo oscuro y claro. El script de dibujo no entra al repo (es Python y el proyecto es Rust): solo el PNG.

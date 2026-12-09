@@ -18,7 +18,7 @@ files=$(git ls-files --cached --others --exclude-standard)
 # The root: configuration, documents and the known folders.
 for entry in $(printf '%s\n' "$files" | cut -d/ -f1 | sort -u); do
   case "$entry" in
-    src | scripts | .github | .githooks | .agents | .codex | .claude) ;;
+    src | scripts | assets | .github | .githooks | .agents | .codex | .claude) ;;
     Cargo.toml | Cargo.lock | clippy.toml | rustfmt.toml | .jscpd.json | .secretlintrc.json) ;;
     .gitignore | .mcp.json | LICENSE | *.md) ;;
     *) miss "'$entry' does not belong in the root: move it to its folder or delete it" ;;
